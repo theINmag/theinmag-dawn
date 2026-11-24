@@ -707,6 +707,52 @@
   </p>
 
   {%- comment -%} ============================================================
+       E-mag signup (2026-11-25, Ryan). A quiet footer-style form on the
+       same cream, straight under the "checked weekly" line. Promises the
+       free e-mag plus a monthly round-up of new competitions, so Nellie's
+       monthly newsletter must carry a competitions block. Own data
+       attributes on purpose: the footer script binds the FIRST
+       [data-newsletter-form] on the page and must keep finding its own.
+       Klaviyo source "Competitions signup"; GA4 newsletter_signup with
+       signup_form "competitions". No tick box (Ryan, 25 Nov: friction); the line above the form says what they get, as on /pages/newsletter. Cover floats gently, still under prefers-reduced-motion.
+  ============================================================ {%- endcomment -%}
+  <section class="theinmag-comps__signup" aria-labelledby="theinmag-comps-signup-heading">
+    <div class="theinmag-comps__signup-cover-wrap" aria-hidden="true">
+      <img
+        class="theinmag-comps__signup-cover"
+        src="{{ 'e-mag_cover.jpg' | asset_url }}"
+        alt=""
+        width="320"
+        height="430"
+        loading="lazy"
+      >
+    </div>
+    <div class="theinmag-comps__signup-body">
+    <h2 class="theinmag-comps__signup-heading" id="theinmag-comps-signup-heading">Grab the <span class="theinmag-comps__signup-free">FREE</span> e-mag</h2>
+    <p class="theinmag-comps__signup-sub">Plus a monthly round-up of new competitions for Aussie kids.</p>
+    <form
+      class="theinmag-comps__signup-form"
+      data-comps-signup-form
+      data-klaviyo-company-id="QT6Qj3"
+      data-klaviyo-list-id="SMGVLB"
+      novalidate
+    >
+      <div class="theinmag-comps__signup-field">
+        <label class="visually-hidden" for="theinmag-comps-signup-firstname">First name</label>
+        <input type="text" id="theinmag-comps-signup-firstname" name="first_name" class="theinmag-comps__signup-input" placeholder="your first name" autocomplete="given-name">
+      </div>
+      <div class="theinmag-comps__signup-field">
+        <label class="visually-hidden" for="theinmag-comps-signup-email">Email address</label>
+        <input type="email" id="theinmag-comps-signup-email" name="email" class="theinmag-comps__signup-input" placeholder="your email address" autocomplete="email" required>
+        <button type="submit" class="theinmag-comps__signup-submit" data-comps-signup-submit>sign up</button>
+      </div>
+      <p class="theinmag-comps__signup-fineprint">Unsubscribe anytime.</p>
+      <p class="theinmag-comps__signup-status" data-comps-signup-status role="status" aria-live="polite"></p>
+    </form>
+    </div>
+  </section>
+
+  {%- comment -%} ============================================================
        Suggest-a-comp modal (lightbox)
        Adult-only form per CLAUDE.md. Kid character random-of-three
        sits in the modal head and only renders once the modal opens.
@@ -2316,6 +2362,154 @@
   }
 
   /* ================================================================
+     E-mag signup under the "checked weekly" line. Footer form, recoloured
+     for cream: navy text and rules, no fill, so it reads as part of the
+     page. Meaning is carried by words, never colour alone.
+  ================================================================ */
+  .theinmag-comps__signup {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 0 clamp(16px, 3vw, 32px) clamp(40px, 5vw, 64px);
+    text-align: center;
+    color: var(--color-inky-purple-navy);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-lg);
+  }
+  .theinmag-comps__signup-body { width: 100%; }
+  /* The free e-mag cover: tilted, soft blurred shadow, slow float.
+     Width only, height auto, so the cover is never distorted. */
+  /* Desktop only (Ryan, 25 Nov): no room on a phone, so the cover is
+     hidden there and sits BESIDE the form from 750px up. */
+  .theinmag-comps__signup-cover-wrap {
+    display: none;
+    flex-shrink: 0;
+    width: 150px;
+    animation: theinmag-comps-signup-float 5s ease-in-out infinite;
+  }
+  .theinmag-comps__signup-cover {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    transform: rotate(-5deg);
+    filter: drop-shadow(0 14px 18px rgba(42, 31, 61, 0.28));
+  }
+  @keyframes theinmag-comps-signup-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theinmag-comps__signup-cover-wrap { animation: none; }
+  }
+  @media (min-width: 750px) {
+    .theinmag-comps__signup {
+      max-width: 640px;
+      flex-direction: row;
+      align-items: center;
+      gap: clamp(28px, 4vw, 48px);
+      text-align: left;
+    }
+    .theinmag-comps__signup-cover-wrap { display: block; }
+  }
+  .theinmag-comps__signup-heading {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(24px, 2.6vw, 30px);
+    line-height: 1.15;
+    margin: 0 0 var(--space-sm);
+    color: var(--color-inky-purple-navy);
+  }
+  .theinmag-comps__signup-free {
+    font-size: 1.4em;
+    line-height: 0.9;
+  }
+  .theinmag-comps__signup-sub {
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 0 0 var(--space-lg);
+    text-wrap: balance;
+  }
+  .theinmag-comps__signup-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    text-align: left;
+  }
+  .theinmag-comps__signup-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    border-bottom: 1px solid rgba(42, 31, 61, 0.45);
+    padding-bottom: 6px;
+    transition: border-color var(--transition-standard);
+  }
+  .theinmag-comps__signup-field:focus-within {
+    border-bottom-color: var(--color-inky-purple-navy);
+    box-shadow: 0 1px 0 0 var(--color-inky-purple-navy);
+  }
+  .theinmag-comps__signup-input {
+    font-family: var(--font-body);
+    font-size: 16px;
+    background-color: transparent;
+    color: var(--color-inky-purple-navy);
+    border: none;
+    padding: 8px 0;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .theinmag-comps__signup-input:focus,
+  .theinmag-comps__signup-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+  .theinmag-comps__signup-input::placeholder {
+    color: var(--color-inky-purple-navy);
+    opacity: 0.6;
+  }
+  .theinmag-comps__signup-submit {
+    flex-shrink: 0;
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+    color: var(--color-inky-purple-navy);
+    background: transparent;
+    border: none;
+    min-height: 44px;
+    padding: 4px 0 4px var(--space-sm);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .theinmag-comps__signup-submit:focus-visible {
+    outline: 2px solid var(--color-inky-purple-navy);
+    outline-offset: 2px;
+  }
+  .theinmag-comps__signup-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .theinmag-comps__signup-fineprint {
+    font-family: var(--font-body);
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 0;
+    opacity: 0.75;
+  }
+  .theinmag-comps__signup-status {
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0;
+    min-height: 20px;
+  }
+
+  /* ================================================================
      Suggest-a-comp modal
   ================================================================ */
   .theinmag-comps__modal {
@@ -3476,6 +3670,55 @@
         } catch (err) { /* no-op */ }
       }
     }
+  })();
+
+  /* E-mag signup under the "checked weekly" line (2026-11-25). Same Klaviyo
+     client subscription call as the footer form, own selectors so the two
+     never collide. Never sends the email to GA4. */
+  (function () {
+    var form = document.querySelector('[data-comps-signup-form]');
+    if (!form) return;
+    var status = form.querySelector('[data-comps-signup-status]');
+    var submit = form.querySelector('[data-comps-signup-submit]');
+    var say = function (msg) { if (status) status.textContent = msg; };
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var emailField = form.querySelector('input[name="email"]');
+      var email = emailField.value.trim();
+      var firstName = form.querySelector('input[name="first_name"]').value.trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('Pop a valid email in first.'); emailField.focus(); return; }
+      var profile = { type: 'profile', attributes: { email: email } };
+      if (firstName) profile.attributes.first_name = firstName;
+      submit.disabled = true;
+      say('Signing you up...');
+      fetch('https://a.klaviyo.com/client/subscriptions/?company_id=' + encodeURIComponent(form.getAttribute('data-klaviyo-company-id')), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'revision': '2024-10-15' },
+        body: JSON.stringify({ data: {
+          type: 'subscription',
+          attributes: { custom_source: 'Competitions signup', profile: { data: profile } },
+          relationships: { list: { data: { type: 'list', id: form.getAttribute('data-klaviyo-list-id') } } }
+        } })
+      }).then(function (response) {
+        if (!(response.ok || response.status === 202)) throw new Error('Signup failed');
+        try {
+          if (window.klaviyo && typeof window.klaviyo.identify === 'function') {
+            var person = { email: email };
+            if (firstName) person.first_name = firstName;
+            window.klaviyo.identify(person);
+          }
+        } catch (err) { /* analytics never blocks a signup */ }
+        try {
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', 'newsletter_signup', { signup_form: 'competitions', page_path: window.location.pathname });
+          }
+        } catch (err) { /* analytics never blocks a signup */ }
+        say('You are IN. Free e-mag heading to your inbox.');
+        form.reset();
+      }).catch(function () {
+        say('Hit a snag. Try again in a sec.');
+      }).then(function () { submit.disabled = false; });
+    });
   })();
 </script>
 
