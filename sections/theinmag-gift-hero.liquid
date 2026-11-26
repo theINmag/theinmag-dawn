@@ -1,0 +1,207 @@
+{%- comment -%}
+  theinmag-gift-hero
+  Full-bleed video hero for /pages/gifts (built 2026-11-26, Ryan's brief:
+  lead with video like a gift guide should, one button that drops to the
+  chooser). Two silent loops cut from Lauren's footage (families signed
+  releases, cleared for promo and ads): a portrait montage for phones
+  and a three-panel wide cut for desktop, so nothing is ever stretched.
+
+  Only ONE video downloads: the <video> has no src in markup; the inline
+  script picks phone or desktop by viewport and sets it. The poster
+  <picture> is the LCP and shows straight away. Reduced-motion visitors
+  keep the poster and never load a video.
+
+  White text on a dark scrim over photography (never a coloured pill).
+  Yellow stamp is the only CTA. Rating line reads the LIVE Judge.me
+  count, hidden under 20 reviews so it can never look thin.
+
+  Videos and posters live in Shopify Files (large media never in /assets/).
+{%- endcomment -%}
+
+{%- liquid
+  assign grid = shop.metafields.judgeme.reviews_grid.value
+  assign jm_count = grid.number_of_reviews | default: 0 | plus: 0
+  assign jm_rating = grid.average_rating | default: 0 | plus: 0
+  assign anchor = section.settings.cta_anchor | default: '#gift-chooser'
+-%}
+
+<section class="theinmag-gift-hero" data-theinmag-gift-hero aria-labelledby="theinmag-gift-hero-heading">
+  <div class="theinmag-gift-hero__media" aria-hidden="true">
+    <picture>
+      <source media="(min-width: 750px)" srcset="{{ section.settings.poster_desktop_url }}">
+      <img
+        class="theinmag-gift-hero__poster"
+        src="{{ section.settings.poster_phone_url }}"
+        alt=""
+        width="720"
+        height="1280"
+        loading="eager"
+        fetchpriority="high"
+      >
+    </picture>
+    <video
+      class="theinmag-gift-hero__video"
+      muted
+      loop
+      playsinline
+      preload="none"
+      data-src-phone="{{ section.settings.video_phone_url }}"
+      data-src-desktop="{{ section.settings.video_desktop_url }}"
+    ></video>
+    <span class="theinmag-gift-hero__scrim"></span>
+  </div>
+
+  <div class="theinmag-gift-hero__copy">
+    {%- if section.settings.eyebrow != blank -%}
+      <p class="theinmag-gift-hero__eyebrow">{{ section.settings.eyebrow }}</p>
+    {%- endif -%}
+    <h1 id="theinmag-gift-hero-heading" class="theinmag-gift-hero__heading">{{ section.settings.headline | newline_to_br }}</h1>
+    {%- if section.settings.subhead != blank -%}
+      <p class="theinmag-gift-hero__subhead">{{ section.settings.subhead }}</p>
+    {%- endif -%}
+    <a class="theinmag-btn theinmag-btn--primary theinmag-gift-hero__cta" href="{{ anchor }}" data-gift-cta="hero">{{ section.settings.cta_label | default: 'Choose a gift' }}</a>
+    {%- if jm_count >= 20 -%}
+      <p class="theinmag-gift-hero__rating">
+        <span class="theinmag-gift-hero__stars" aria-hidden="true">★★★★★</span>
+        <span>{{ jm_rating | round: 1 }} out of 5 from {{ jm_count }} reviews</span>
+      </p>
+    {%- endif -%}
+  </div>
+</section>
+
+<script>
+  (function () {
+    var root = document.querySelector('[data-theinmag-gift-hero]');
+    if (!root) return;
+    var video = root.querySelector('video');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (video && !reduce) {
+      var wide = window.matchMedia && window.matchMedia('(min-width: 750px)').matches;
+      var src = video.getAttribute(wide ? 'data-src-desktop' : 'data-src-phone');
+      if (src) {
+        video.addEventListener('playing', function () { root.classList.add('is-playing'); }, { once: true });
+        video.src = src;
+        var p = video.play();
+        if (p && p.catch) p.catch(function () { /* autoplay refused: the poster stays, nothing breaks */ });
+      }
+    }
+    /* GA4: which button sent them to the chooser. Never blocks the jump. */
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('[data-gift-cta]') : null;
+      if (!a) return;
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'gift_cta_click', { gift_cta: a.getAttribute('data-gift-cta'), page_path: window.location.pathname });
+        }
+      } catch (err) { /* analytics never blocks a click */ }
+    });
+  })();
+</script>
+
+{%- stylesheet -%}
+  .theinmag-gift-hero {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: min(86svh, 720px);
+    overflow: hidden;
+    background-color: var(--color-inky-purple-navy);
+    isolation: isolate;
+  }
+  .theinmag-gift-hero__media { position: absolute; inset: 0; z-index: -1; }
+  .theinmag-gift-hero__poster,
+  .theinmag-gift-hero__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+  .theinmag-gift-hero__video { opacity: 0; transition: opacity 0.4s ease; }
+  .theinmag-gift-hero.is-playing .theinmag-gift-hero__video { opacity: 1; }
+  .theinmag-gift-hero__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(42, 31, 61, 0.05) 0%, rgba(42, 31, 61, 0.18) 38%, rgba(42, 31, 61, 0.82) 100%);
+  }
+  .theinmag-gift-hero__copy {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px clamp(32px, 6vw, 64px);
+    color: #FFFFFF;
+    text-align: center;
+  }
+  .theinmag-gift-hero__eyebrow {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin: 0 0 10px;
+  }
+  .theinmag-gift-hero__heading {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(40px, 11vw, 84px);
+    line-height: 1.02;
+    margin: 0 0 14px;
+    color: #FFFFFF;
+    text-wrap: balance;
+    text-shadow: 0 2px 18px rgba(42, 31, 61, 0.45);
+  }
+  .theinmag-gift-hero__subhead {
+    font-family: var(--font-body);
+    font-size: clamp(16px, 2.2vw, 20px);
+    line-height: 1.45;
+    max-width: 34ch;
+    margin: 0 auto 22px;
+    text-wrap: balance;
+    text-shadow: 0 1px 10px rgba(42, 31, 61, 0.5);
+  }
+  .theinmag-gift-hero .theinmag-gift-hero__cta {
+    font-size: 18px;
+    padding: 15px 30px;
+  }
+  .theinmag-gift-hero__rating {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    margin: 18px 0 0;
+  }
+  .theinmag-gift-hero__stars { color: var(--color-yellow); letter-spacing: 2px; font-size: 16px; }
+  @media (min-width: 750px) {
+    .theinmag-gift-hero { min-height: min(78vh, 760px); }
+    .theinmag-gift-hero__poster,
+    .theinmag-gift-hero__video { object-position: center 35%; }
+    .theinmag-gift-hero__subhead { max-width: 44ch; }
+    .theinmag-gift-hero .theinmag-gift-hero__cta { font-size: 21px; padding: 18px 38px; }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "Gift hero (video)",
+  "tag": "section",
+  "class": "theinmag-gift-hero-section",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Gifts for creative kids" },
+    { "type": "textarea", "id": "headline", "label": "Headline (the page h1)", "default": "A gift with\ntheir name on it" },
+    { "type": "textarea", "id": "subhead", "label": "Subhead" },
+    { "type": "text", "id": "cta_label", "label": "Button label", "default": "Choose a gift" },
+    { "type": "text", "id": "cta_anchor", "label": "Button jumps to", "default": "#gift-chooser" },
+    { "type": "header", "content": "Media (Shopify Files URLs)" },
+    { "type": "text", "id": "video_phone_url", "label": "Phone video (portrait MP4)" },
+    { "type": "text", "id": "video_desktop_url", "label": "Desktop video (wide MP4)" },
+    { "type": "text", "id": "poster_phone_url", "label": "Phone poster image" },
+    { "type": "text", "id": "poster_desktop_url", "label": "Desktop poster image" }
+  ],
+  "presets": [{ "name": "Gift hero (video)" }]
+}
+{% endschema %}

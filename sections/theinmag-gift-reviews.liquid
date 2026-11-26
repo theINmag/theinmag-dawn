@@ -1,0 +1,269 @@
+{%- comment -%}
+  theinmag-gift-reviews
+  Real reviews from gift-givers on /pages/gifts (built 2026-11-26). Two
+  layouts off one section so the page can use it twice:
+    trio - three cards straight under the hero (the best three from a
+           gift-giver's point of view)
+    rail - a swipeable row further down for people who want to flick
+           through more, with arrow buttons on desktop
+  Every review is a block, copied WORD FOR WORD from Judge.me by hand,
+  so nothing is invented and the cherry-pick is deliberate. Never edit a
+  customer's words; shorten only by choosing a different review. First
+  name and initial only, as the reviewer gave it. No child's full name.
+
+  The rail is CSS scroll-snap: it works with no JavaScript at all. The
+  arrows are a progressive extra and hide themselves on touch screens.
+
+  The total count is LIVE from Judge.me. No Review / AggregateRating
+  JSON-LD here on purpose (Google reserves it for single-item pages).
+{%- endcomment -%}
+
+{%- liquid
+  assign layout = section.settings.layout | default: 'trio'
+  assign grid = shop.metafields.judgeme.reviews_grid.value
+  assign jm_count = grid.number_of_reviews | default: 0 | plus: 0
+  assign jm_rating = grid.average_rating | default: 0 | plus: 0
+  assign sid = section.id
+-%}
+
+<section
+  class="theinmag-gift-reviews theinmag-gift-reviews--{{ layout }} theinmag-gift-reviews--{{ section.settings.surface }}"
+  aria-labelledby="gift-reviews-heading-{{ sid }}"
+  style="--gr-pt: {{ section.settings.padding_top }}px; --gr-pb: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="theinmag-gift-reviews__inner">
+    <header class="theinmag-gift-reviews__header">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="theinmag-gift-reviews__eyebrow">{{ section.settings.eyebrow }}</p>
+      {%- endif -%}
+      <h2 id="gift-reviews-heading-{{ sid }}" class="theinmag-gift-reviews__heading">{{ section.settings.heading }}</h2>
+      {%- if section.settings.show_aggregate and jm_count >= 20 -%}
+        <p class="theinmag-gift-reviews__aggregate">
+          <span class="theinmag-gift-reviews__stars" aria-hidden="true">★★★★★</span>
+          <span>{{ jm_rating | round: 1 }} out of 5 from {{ jm_count }} reviews</span>
+        </p>
+      {%- endif -%}
+    </header>
+
+    <div class="theinmag-gift-reviews__viewport">
+      <ul class="theinmag-gift-reviews__list" role="list" data-gift-reviews-list tabindex="0" aria-label="Reviews from gift-givers">
+        {%- for block in section.blocks -%}
+          <li class="theinmag-gift-reviews__card" {{ block.shopify_attributes }}>
+            <span class="theinmag-gift-reviews__card-stars" role="img" aria-label="5 out of 5 stars">★★★★★</span>
+            <blockquote class="theinmag-gift-reviews__quote"><p>{{ block.settings.body }}</p></blockquote>
+            <p class="theinmag-gift-reviews__who">
+              <span class="theinmag-gift-reviews__name">{{ block.settings.name }}</span>
+              {%- if block.settings.context != blank -%}
+                <span class="theinmag-gift-reviews__context">{{ block.settings.context }}</span>
+              {%- endif -%}
+            </p>
+          </li>
+        {%- endfor -%}
+      </ul>
+      {%- if layout == 'rail' -%}
+        <div class="theinmag-gift-reviews__arrows">
+          <button type="button" class="theinmag-gift-reviews__arrow" data-gift-reviews-prev aria-label="Previous reviews">&larr;</button>
+          <button type="button" class="theinmag-gift-reviews__arrow" data-gift-reviews-next aria-label="More reviews">&rarr;</button>
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- if section.settings.cta_label != blank -%}
+      <p class="theinmag-gift-reviews__cta-row">
+        <a class="theinmag-btn theinmag-btn--primary" href="{{ section.settings.cta_link }}" data-gift-cta="reviews">{{ section.settings.cta_label }}</a>
+        {%- if section.settings.all_label != blank -%}
+          <a class="theinmag-gift-reviews__all" href="/pages/reviews">{{ section.settings.all_label }}</a>
+        {%- endif -%}
+      </p>
+    {%- endif -%}
+  </div>
+</section>
+
+{%- if layout == 'rail' -%}
+<script>
+  (function () {
+    document.querySelectorAll('.theinmag-gift-reviews--rail').forEach(function (root) {
+      var list = root.querySelector('[data-gift-reviews-list]');
+      var prev = root.querySelector('[data-gift-reviews-prev]');
+      var next = root.querySelector('[data-gift-reviews-next]');
+      if (!list || !prev || !next) return;
+      var step = function (dir) {
+        var card = list.querySelector('.theinmag-gift-reviews__card');
+        var w = card ? card.getBoundingClientRect().width + 16 : 300;
+        list.scrollBy({ left: dir * w, behavior: 'smooth' });
+      };
+      prev.addEventListener('click', function () { step(-1); });
+      next.addEventListener('click', function () { step(1); });
+    });
+  })();
+</script>
+{%- endif -%}
+
+{%- stylesheet -%}
+  .theinmag-gift-reviews {
+    padding: var(--gr-pt, 48px) 0 var(--gr-pb, 48px);
+    background-color: var(--color-cream);
+    color: var(--color-inky-purple-navy);
+  }
+  .theinmag-gift-reviews--lavender { background-color: var(--color-lavender); }
+  .theinmag-gift-reviews--mint { background-color: var(--color-mint); }
+  .theinmag-gift-reviews__inner { max-width: 1200px; margin: 0 auto; }
+  .theinmag-gift-reviews__header { text-align: center; padding: 0 20px; margin-bottom: 22px; }
+  .theinmag-gift-reviews__eyebrow {
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin: 0 0 8px;
+    color: var(--color-purple-dark);
+  }
+  .theinmag-gift-reviews__heading {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(26px, 5.4vw, 40px);
+    line-height: 1.12;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .theinmag-gift-reviews__aggregate {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 14px;
+    margin: 12px 0 0;
+  }
+  .theinmag-gift-reviews__stars,
+  .theinmag-gift-reviews__card-stars { color: var(--color-sandy-orange-dark); letter-spacing: 2px; }
+  .theinmag-gift-reviews__viewport { position: relative; }
+  .theinmag-gift-reviews__list {
+    list-style: none;
+    margin: 0;
+    padding: 4px 20px 14px;
+    display: grid;
+    gap: 14px;
+  }
+  .theinmag-gift-reviews__card {
+    background-color: #FFFFFF;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 16px 18px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .theinmag-gift-reviews__card-stars { font-size: 15px; }
+  .theinmag-gift-reviews__quote { margin: 0; padding: 0; border: 0; }
+  .theinmag-gift-reviews__quote p {
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    margin: 0;
+    font-style: normal;
+  }
+  .theinmag-gift-reviews__who {
+    margin: auto 0 0;
+    padding-top: 6px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .theinmag-gift-reviews__name { font-weight: 700; }
+  .theinmag-gift-reviews__context { opacity: 0.75; }
+
+  /* Rail: swipe on phones, snap to cards. Works without any script. */
+  .theinmag-gift-reviews--rail .theinmag-gift-reviews__list {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 20px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .theinmag-gift-reviews--rail .theinmag-gift-reviews__list::-webkit-scrollbar { display: none; }
+  .theinmag-gift-reviews--rail .theinmag-gift-reviews__card {
+    flex: 0 0 82%;
+    max-width: 340px;
+    scroll-snap-align: start;
+  }
+  .theinmag-gift-reviews__list:focus-visible { outline: 2px solid var(--color-purple-dark); outline-offset: 2px; }
+  .theinmag-gift-reviews__arrows { display: none; }
+  .theinmag-gift-reviews__cta-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin: 20px 0 0;
+    padding: 0 20px;
+  }
+  .theinmag-gift-reviews__all {
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-purple-dark);
+    text-underline-offset: 4px;
+  }
+  @media (min-width: 750px) {
+    .theinmag-gift-reviews--trio .theinmag-gift-reviews__list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .theinmag-gift-reviews--rail .theinmag-gift-reviews__card { flex-basis: 340px; }
+  }
+  @media (min-width: 750px) and (hover: hover) {
+    .theinmag-gift-reviews__arrows {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .theinmag-gift-reviews__arrow {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid var(--color-purple-dark);
+      background: transparent;
+      color: var(--color-purple-dark);
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .theinmag-gift-reviews__arrow:hover,
+    .theinmag-gift-reviews__arrow:focus-visible { background-color: var(--color-purple-dark); color: #FFFFFF; outline: none; }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "Gift reviews",
+  "tag": "section",
+  "class": "theinmag-gift-reviews-section",
+  "settings": [
+    { "type": "select", "id": "layout", "label": "Layout", "default": "trio", "options": [{ "value": "trio", "label": "Three cards" }, { "value": "rail", "label": "Swipeable rail" }] },
+    { "type": "select", "id": "surface", "label": "Background", "default": "cream", "options": [{ "value": "cream", "label": "Cream" }, { "value": "lavender", "label": "Lavender" }, { "value": "mint", "label": "Mint" }] },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "What gift-givers say" },
+    { "type": "checkbox", "id": "show_aggregate", "label": "Show the live rating and count", "default": false },
+    { "type": "text", "id": "cta_label", "label": "Button label" },
+    { "type": "text", "id": "cta_link", "label": "Button link", "default": "#gift-chooser" },
+    { "type": "text", "id": "all_label", "label": "Read all reviews link label" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 4, "default": 48, "unit": "px" },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 4, "default": 48, "unit": "px" }
+  ],
+  "blocks": [
+    {
+      "type": "review",
+      "name": "Review",
+      "settings": [
+        { "type": "textarea", "id": "body", "label": "Review (word for word)" },
+        { "type": "text", "id": "name", "label": "Reviewer" },
+        { "type": "text", "id": "context", "label": "Context line", "info": "Only what the review itself says, e.g. Bought for her grandson." }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Gift reviews" }]
+}
+{% endschema %}

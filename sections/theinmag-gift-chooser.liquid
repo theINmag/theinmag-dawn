@@ -99,6 +99,8 @@
   assign stack_points_raw = section.settings.stack_points | replace: '[count]', stack_count
   assign stack_points = stack_points_raw | newline_to_br | split: '<br />'
   assign single_points = section.settings.single_points | newline_to_br | split: '<br />'
+  assign four_points = section.settings.four_points | newline_to_br | split: '<br />'
+  assign eight_points = section.settings.eight_points | newline_to_br | split: '<br />'
 
   assign xmas_month = 'now' | date: '%m' | times: 1
   assign xmas_day = 'now' | date: '%d' | times: 1
@@ -122,6 +124,7 @@
 
 <section
   class="theinmag-gift-chooser"
+  id="gift-chooser"
   data-theinmag-gift-chooser
   aria-labelledby="theinmag-gift-chooser-heading"
   style="{{ section_style }}"
@@ -142,32 +145,23 @@
       {%- endif -%}
     </header>
 
-    <ul class="theinmag-gift-chooser__cards" role="list">
+    {%- comment -%}
+      Restructured 2026-11-26 (Ryan): the three Memberships first, single
+      mags underneath. Membership cards are text-led so the three prices
+      can be compared at a glance; the lower pair keeps its product photos.
+      Per-issue figures are worked out from the live variant prices.
+    {%- endcomment -%}
+    <h3 class="theinmag-gift-chooser__subheading">{{ section.settings.memberships_heading | default: 'Choose from our three Memberships' }}</h3>
+    <ul class="theinmag-gift-chooser__cards theinmag-gift-chooser__cards--plans" role="list">
 
-      <li class="theinmag-gift-chooser__card theinmag-gift-chooser__card--lead">
-        <div class="theinmag-gift-chooser__media">
-          {%- if print_image != blank -%}
-            <img
-              src="{{ print_image | image_url: width: 900 }}"
-              srcset="{{ print_image | image_url: width: 480 }} 480w, {{ print_image | image_url: width: 900 }} 900w, {{ print_image | image_url: width: 1200 }} 1200w"
-              sizes="(min-width: 990px) 30vw, 100vw"
-              width="{{ print_image.width }}"
-              height="{{ print_image.height }}"
-              alt="{{ section.settings.lead_image_alt | escape }}"
-              loading="lazy"
-            >
-          {%- endif -%}
-        </div>
+      <li class="theinmag-gift-chooser__card theinmag-gift-chooser__card--lead theinmag-gift-chooser__card--plan">
         <div class="theinmag-gift-chooser__body">
           <p class="theinmag-gift-chooser__card-eyebrow">{{ section.settings.lead_eyebrow }}</p>
-          <h3 class="theinmag-gift-chooser__card-title">{{ section.settings.lead_title }}</h3>
+          <h4 class="theinmag-gift-chooser__card-title">{{ section.settings.rolling_title | default: 'Rolling Membership' }}</h4>
           {%- if price_rolling != blank -%}
             <p class="theinmag-gift-chooser__price">
               <strong class="theinmag-gift-chooser__amount">{{ price_rolling }}</strong>
               <span class="theinmag-gift-chooser__price-note">an issue, shipping included</span>
-              {%- if price_print_4 != blank and price_print_8 != blank -%}
-                <span class="theinmag-gift-chooser__price-alt">Billed before each mag, stop any time. Or lock in 4 for {{ price_print_4 }}, 8 for {{ price_print_8 }}.</span>
-              {%- endif -%}
             </p>
           {%- endif -%}
           <ul class="theinmag-gift-chooser__points" role="list">
@@ -176,7 +170,86 @@
               {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
             {%- endfor -%}
           </ul>
-          <a class="theinmag-btn theinmag-btn--primary theinmag-gift-chooser__cta" href="/products/membership?fmt=Print&length=Rolling">{{ section.settings.lead_cta }}</a>
+          <a class="theinmag-btn theinmag-btn--primary theinmag-gift-chooser__cta" href="/products/membership?fmt=Print&length=Rolling" data-gift-cta="plan_rolling">{{ section.settings.lead_cta }}</a>
+        </div>
+      </li>
+
+      <li class="theinmag-gift-chooser__card theinmag-gift-chooser__card--plan">
+        <div class="theinmag-gift-chooser__body">
+          <p class="theinmag-gift-chooser__card-eyebrow">{{ section.settings.four_eyebrow | default: 'One payment, done' }}</p>
+          <h4 class="theinmag-gift-chooser__card-title">{{ section.settings.four_title | default: '4-Issue Membership' }}</h4>
+          {%- if price_print_4 != blank -%}
+            <p class="theinmag-gift-chooser__price">
+              <strong class="theinmag-gift-chooser__amount">{{ price_print_4 }}</strong>
+              <span class="theinmag-gift-chooser__price-note">once, for four mags, shipping included</span>
+            </p>
+          {%- endif -%}
+          <ul class="theinmag-gift-chooser__points" role="list">
+            {%- for point in four_points -%}
+              {%- assign pt = point | strip -%}
+              {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
+            {%- endfor -%}
+          </ul>
+          <a class="theinmag-btn theinmag-btn--secondary theinmag-gift-chooser__cta" href="/products/membership?fmt=Print&length=4-Issue" data-gift-cta="plan_4">{{ section.settings.four_cta | default: 'Give 4 issues' }}</a>
+        </div>
+      </li>
+
+      <li class="theinmag-gift-chooser__card theinmag-gift-chooser__card--plan">
+        <div class="theinmag-gift-chooser__body">
+          <p class="theinmag-gift-chooser__card-eyebrow">{{ section.settings.eight_eyebrow | default: 'The big one' }}</p>
+          <h4 class="theinmag-gift-chooser__card-title">{{ section.settings.eight_title | default: '8-Issue Membership' }}</h4>
+          {%- if price_print_8 != blank -%}
+            <p class="theinmag-gift-chooser__price">
+              <strong class="theinmag-gift-chooser__amount">{{ price_print_8 }}</strong>
+              <span class="theinmag-gift-chooser__price-note">once, for eight mags, shipping included</span>
+            </p>
+          {%- endif -%}
+          <ul class="theinmag-gift-chooser__points" role="list">
+            {%- for point in eight_points -%}
+              {%- assign pt = point | strip -%}
+              {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
+            {%- endfor -%}
+          </ul>
+          <a class="theinmag-btn theinmag-btn--secondary theinmag-gift-chooser__cta" href="/products/membership?fmt=Print&length=8-Issue" data-gift-cta="plan_8">{{ section.settings.eight_cta | default: 'Give 8 issues' }}</a>
+        </div>
+      </li>
+
+    </ul>
+
+    <h3 class="theinmag-gift-chooser__subheading theinmag-gift-chooser__subheading--second">{{ section.settings.singles_heading | default: 'Or give a single mag' }}</h3>
+    <ul class="theinmag-gift-chooser__cards theinmag-gift-chooser__cards--pair" role="list">
+
+      <li class="theinmag-gift-chooser__card">
+        <div class="theinmag-gift-chooser__media">
+          {%- if current_product != blank and current_product.featured_image != blank -%}
+            {%- assign single_image = current_product.featured_image -%}
+            <img
+              src="{{ single_image | image_url: width: 900 }}"
+              srcset="{{ single_image | image_url: width: 480 }} 480w, {{ single_image | image_url: width: 900 }} 900w, {{ single_image | image_url: width: 1200 }} 1200w"
+              sizes="(min-width: 990px) 30vw, 100vw"
+              width="{{ single_image.width }}"
+              height="{{ single_image.height }}"
+              alt="{{ current_product.featured_image.alt | default: current_product.title | escape }}"
+              loading="lazy"
+            >
+          {%- endif -%}
+        </div>
+        <div class="theinmag-gift-chooser__body">
+          <p class="theinmag-gift-chooser__card-eyebrow">{{ section.settings.single_eyebrow }}</p>
+          <h4 class="theinmag-gift-chooser__card-title">{{ section.settings.single_title }}</h3>
+          {%- if current_price != blank -%}
+            <p class="theinmag-gift-chooser__price">
+              <strong class="theinmag-gift-chooser__amount">{{ current_price }}</strong>
+              <span class="theinmag-gift-chooser__price-note">{{ current_label }} in print, posted now</span>
+            </p>
+          {%- endif -%}
+          <ul class="theinmag-gift-chooser__points" role="list">
+            {%- for point in single_points -%}
+              {%- assign pt = point | strip -%}
+              {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
+            {%- endfor -%}
+          </ul>
+          <a class="theinmag-btn theinmag-btn--secondary theinmag-gift-chooser__cta" href="{{ single_link }}">{{ section.settings.single_cta }}</a>
         </div>
       </li>
 
@@ -198,7 +271,7 @@
         </div>
         <div class="theinmag-gift-chooser__body">
           <p class="theinmag-gift-chooser__card-eyebrow">{{ section.settings.stack_eyebrow }}</p>
-          <h3 class="theinmag-gift-chooser__card-title">{{ section.settings.stack_title }}</h3>
+          <h4 class="theinmag-gift-chooser__card-title">{{ section.settings.stack_title }}</h3>
           {%- if stack_price != blank -%}
             <p class="theinmag-gift-chooser__price">
               <strong class="theinmag-gift-chooser__amount">{{ stack_price }}</strong>
@@ -215,40 +288,6 @@
         </div>
       </li>
       {%- endif -%}
-
-      <li class="theinmag-gift-chooser__card">
-        <div class="theinmag-gift-chooser__media">
-          {%- if current_product != blank and current_product.featured_image != blank -%}
-            {%- assign single_image = current_product.featured_image -%}
-            <img
-              src="{{ single_image | image_url: width: 900 }}"
-              srcset="{{ single_image | image_url: width: 480 }} 480w, {{ single_image | image_url: width: 900 }} 900w, {{ single_image | image_url: width: 1200 }} 1200w"
-              sizes="(min-width: 990px) 30vw, 100vw"
-              width="{{ single_image.width }}"
-              height="{{ single_image.height }}"
-              alt="{{ current_product.featured_image.alt | default: current_product.title | escape }}"
-              loading="lazy"
-            >
-          {%- endif -%}
-        </div>
-        <div class="theinmag-gift-chooser__body">
-          <p class="theinmag-gift-chooser__card-eyebrow">{{ section.settings.single_eyebrow }}</p>
-          <h3 class="theinmag-gift-chooser__card-title">{{ section.settings.single_title }}</h3>
-          {%- if current_price != blank -%}
-            <p class="theinmag-gift-chooser__price">
-              <strong class="theinmag-gift-chooser__amount">{{ current_price }}</strong>
-              <span class="theinmag-gift-chooser__price-note">{{ current_label }} in print, posted now</span>
-            </p>
-          {%- endif -%}
-          <ul class="theinmag-gift-chooser__points" role="list">
-            {%- for point in single_points -%}
-              {%- assign pt = point | strip -%}
-              {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
-            {%- endfor -%}
-          </ul>
-          <a class="theinmag-btn theinmag-btn--secondary theinmag-gift-chooser__cta" href="{{ single_link }}">{{ section.settings.single_cta }}</a>
-        </div>
-      </li>
 
     </ul>
 
@@ -344,6 +383,22 @@
     line-height: 1.6;
     text-wrap: pretty;
   }
+
+  /* Anchor target for every "Choose a gift" button: clear the sticky header. */
+  .theinmag-gift-chooser { scroll-margin-top: 84px; }
+
+  .theinmag-gift-chooser__subheading {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(22px, 4.4vw, 30px);
+    line-height: 1.15;
+    text-align: center;
+    margin: 0 0 18px;
+    color: var(--color-inky-purple-navy);
+    text-wrap: balance;
+  }
+  .theinmag-gift-chooser__subheading--second { margin-top: 40px; }
+  .theinmag-gift-chooser__card--plan .theinmag-gift-chooser__body { padding-top: 24px; }
 
   .theinmag-gift-chooser__cards {
     list-style: none;
@@ -571,6 +626,13 @@
     .theinmag-gift-chooser .theinmag-gift-chooser__body {
       padding: 24px 24px 28px;
     }
+
+    .theinmag-gift-chooser .theinmag-gift-chooser__cards--pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: 820px;
+      margin-left: auto;
+      margin-right: auto;
+    }
   }
 
   @media (hover: hover) {
@@ -611,6 +673,17 @@
     { "type": "text", "id": "lead_title", "label": "Title", "default": "Print Membership" },
     { "type": "textarea", "id": "lead_points", "label": "Points (one per line)", "default": "Posted to the child in February, June and October\nArrives with their name on it\nYour message goes in with the first mag" },
     { "type": "text", "id": "lead_cta", "label": "Button label", "default": "Give a Membership" },
+    { "type": "text", "id": "memberships_heading", "label": "Memberships row heading", "default": "Choose from our three Memberships" },
+    { "type": "text", "id": "rolling_title", "label": "Rolling card title", "default": "Rolling Membership" },
+    { "type": "text", "id": "four_eyebrow", "label": "4-issue eyebrow", "default": "One payment, done" },
+    { "type": "text", "id": "four_title", "label": "4-issue title", "default": "4-Issue Membership" },
+    { "type": "textarea", "id": "four_points", "label": "4-issue points (one per line)" },
+    { "type": "text", "id": "four_cta", "label": "4-issue button", "default": "Give 4 issues" },
+    { "type": "text", "id": "eight_eyebrow", "label": "8-issue eyebrow", "default": "The big one" },
+    { "type": "text", "id": "eight_title", "label": "8-issue title", "default": "8-Issue Membership" },
+    { "type": "textarea", "id": "eight_points", "label": "8-issue points (one per line)" },
+    { "type": "text", "id": "eight_cta", "label": "8-issue button", "default": "Give 8 issues" },
+    { "type": "text", "id": "singles_heading", "label": "Single mags row heading", "default": "Or give a single mag" },
     { "type": "text", "id": "lead_image_alt", "label": "Image alt text", "default": "A hand holding a fanned stack of printed theINmag issues." },
     { "type": "header", "content": "Card 2: the Digital Stack" },
     { "type": "text", "id": "stack_handle", "label": "Stack product handle", "default": "digital-stack" },
