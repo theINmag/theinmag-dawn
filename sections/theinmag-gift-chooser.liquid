@@ -47,10 +47,13 @@
   for v in membership.variants
     if v.option1 == 'Print' and v.option2 == 'Rolling'
       assign price_rolling = v.price | money_without_trailing_zeros
+      assign cents_rolling = v.price
     elsif v.option1 == 'Print' and v.option2 == '4-Issue'
       assign price_print_4 = v.price | money_without_trailing_zeros
+      assign cents_4 = v.price
     elsif v.option1 == 'Print' and v.option2 == '8-Issue'
       assign price_print_8 = v.price | money_without_trailing_zeros
+      assign cents_8 = v.price
     endif
   endfor
   assign print_image = membership.featured_image
@@ -189,42 +192,70 @@
     </ul>
 
     <h3 class="theinmag-gift-chooser__subheading">{{ section.settings.memberships_heading | default: 'Choose from our three Memberships' }}</h3>
+    {%- comment -%}
+      Plan cards (third pass, 27 Nov 2026: Ryan found the round tiles
+      ordinary). Each Membership is a white tile with its covers fanning
+      out over the top edge, a plain label, the price, what one mag works
+      out at, and the saving against paying as you go. One tile is marked
+      as our pick (setting: featured_plan). The per-mag price and the
+      saving are worked out from the live variant prices, never typed.
+      The whole tile is one link.
+    {%- endcomment -%}
     <ul class="theinmag-gift-chooser__plans" role="list">
+      {%- assign featured = section.settings.featured_plan | default: 'four' -%}
       {%- for n in (1..3) -%}
         {%- liquid
+          assign plan_save = ''
           case n
             when 1
+              assign plan_key = 'rolling'
               assign plan_count = 1
               assign plan_tag = section.settings.rolling_tag | default: 'Pay as you go'
               assign plan_title = section.settings.rolling_title | default: 'Rolling'
               assign plan_price = price_rolling
-              assign plan_note = 'an issue'
+              assign plan_note = 'a mag, billed before each one'
+              assign plan_fine = section.settings.rolling_fine | default: 'Keeps going until you stop it. Stop any time.'
               assign plan_href = '/products/membership?fmt=Print&length=Rolling'
-              assign plan_key = 'plan_rolling'
-              assign plan_tone = 'peach'
             when 2
+              assign plan_key = 'four'
               assign plan_count = 4
               assign plan_tag = section.settings.four_eyebrow | default: 'One payment'
               assign plan_title = section.settings.four_title | default: '4 issues'
               assign plan_price = price_print_4
-              assign plan_note = 'for 4 mags'
+              assign each = cents_4 | divided_by: 4.0 | round | money
+              assign plan_note = each | append: ' a mag'
+              assign save_cents = cents_rolling | times: 4 | minus: cents_4
+              if save_cents > 0
+                assign plan_save = save_cents | money_without_trailing_zeros
+              endif
+              assign plan_fine = section.settings.four_fine | default: 'Paid once. Nothing renews.'
               assign plan_href = '/products/membership?fmt=Print&length=4-Issue'
-              assign plan_key = 'plan_4'
-              assign plan_tone = 'lavender'
             when 3
+              assign plan_key = 'eight'
               assign plan_count = 8
               assign plan_tag = section.settings.eight_eyebrow | default: 'Best value'
               assign plan_title = section.settings.eight_title | default: '8 issues'
               assign plan_price = price_print_8
-              assign plan_note = 'for 8 mags'
+              assign each = cents_8 | divided_by: 8.0 | round | money
+              assign plan_note = each | append: ' a mag'
+              assign save_cents = cents_rolling | times: 8 | minus: cents_8
+              if save_cents > 0
+                assign plan_save = save_cents | money_without_trailing_zeros
+              endif
+              assign plan_fine = section.settings.eight_fine | default: 'Paid once. Nothing renews.'
               assign plan_href = '/products/membership?fmt=Print&length=8-Issue'
-              assign plan_key = 'plan_8'
-              assign plan_tone = 'mint'
           endcase
           assign fan_last = plan_count | minus: 1
+          assign is_pick = false
+          if featured == plan_key
+            assign is_pick = true
+          endif
         -%}
-        <li class="theinmag-gift-chooser__plan theinmag-gift-chooser__plan--{{ plan_tone }}">
-          <a class="theinmag-gift-chooser__plan-link" href="{{ plan_href }}" data-gift-cta="{{ plan_key }}" aria-label="{{ plan_title }} Membership, {{ plan_price }} {{ plan_note }}">
+        <li class="theinmag-gift-chooser__plan{% if is_pick %} is-pick{% endif %}">
+          <a class="theinmag-gift-chooser__plan-link" href="{{ plan_href }}" data-gift-cta="plan_{{ plan_key }}">
+            {%- if is_pick and section.settings.pick_label != blank -%}
+              <span class="theinmag-gift-chooser__pick">{{ section.settings.pick_label }}</span>
+            {%- endif -%}
             <span class="theinmag-gift-chooser__fan" style="--n: {{ plan_count }};" aria-hidden="true">
               {%- for i in (0..fan_last) -%}
                 {%- assign ci = fan_last | minus: i -%}
@@ -233,12 +264,18 @@
                 {%- endif -%}
               {%- endfor -%}
             </span>
-            <span class="theinmag-gift-chooser__plan-tag">{{ plan_tag }}</span>
-            <span class="theinmag-gift-chooser__plan-title">{{ plan_title }}</span>
-            {%- if plan_price != blank -%}
-              <span class="theinmag-gift-chooser__plan-price"><strong>{{ plan_price }}</strong> {{ plan_note }}</span>
-            {%- endif -%}
-            <span class="theinmag-gift-chooser__plan-btn{% if n == 1 %} theinmag-gift-chooser__plan-btn--lead{% endif %}">Choose</span>
+            <span class="theinmag-gift-chooser__plan-copy">
+              <span class="theinmag-gift-chooser__plan-tag">{{ plan_tag }}</span>
+              <span class="theinmag-gift-chooser__plan-title">{{ plan_title }}</span>
+              {%- if plan_price != blank -%}
+                <span class="theinmag-gift-chooser__plan-price"><strong>{{ plan_price }}</strong> <span>{{ plan_note }}</span></span>
+              {%- endif -%}
+              {%- if plan_save != blank -%}
+                <span class="theinmag-gift-chooser__plan-save">Save {{ plan_save }}</span>
+              {%- endif -%}
+              <span class="theinmag-gift-chooser__plan-fine">{{ plan_fine }}</span>
+              <span class="theinmag-gift-chooser__plan-btn{% if is_pick %} theinmag-gift-chooser__plan-btn--lead{% endif %}">Choose {{ plan_title }}</span>
+            </span>
           </a>
         </li>
       {%- endfor -%}
@@ -406,72 +443,97 @@
   .theinmag-gift-chooser__plans {
     list-style: none;
     margin: 0 auto;
-    padding: 0;
-    max-width: 900px;
+    padding: 18px 0 0;
+    max-width: 980px;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
   }
   .theinmag-gift-chooser__plan-link {
-    display: flex;
-    flex-direction: column;
+    position: relative;
+    display: grid;
+    grid-template-columns: 36% minmax(0, 1fr);
     align-items: center;
-    gap: 3px;
-    text-align: center;
+    gap: 14px;
+    height: 100%;
+    padding: 16px 16px 16px 6px;
+    border-radius: var(--radius-xl);
+    background-color: #FFFFFF;
+    border: 2px solid transparent;
+    box-shadow: var(--shadow-card);
     text-decoration: none;
     color: var(--color-inky-purple-navy);
+    transition: transform var(--transition-hover), box-shadow var(--transition-hover);
   }
-  /* The round tile. Covers fan out from the bottom centre; angles are
-     worked out in CSS from the cover count, so any number of mags works. */
-  .theinmag-gift-chooser__fan {
-    position: relative;
-    display: block;
-    width: 100%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background-color: #FFFFFF;
-    overflow: hidden;
-    margin-bottom: 8px;
-    box-shadow: var(--shadow-card);
-    transition: transform var(--transition-hover);
+  .theinmag-gift-chooser__plan.is-pick .theinmag-gift-chooser__plan-link {
+    border-color: var(--color-inky-purple-navy);
+    box-shadow: 0 10px 28px rgba(42, 31, 61, 0.16);
   }
-  .theinmag-gift-chooser__plan--peach .theinmag-gift-chooser__fan { background-color: var(--color-salmon); }
-  .theinmag-gift-chooser__plan--lavender .theinmag-gift-chooser__fan { background-color: var(--color-lavender); }
-  .theinmag-gift-chooser__plan--mint .theinmag-gift-chooser__fan { background-color: var(--color-mint); }
-  .theinmag-gift-chooser__fan img {
+  .theinmag-gift-chooser__pick {
     position: absolute;
-    left: 50%;
-    bottom: 16%;
-    width: 44%;
-    height: auto;
-    border-radius: 3px;
-    box-shadow: 0 3px 10px rgba(42, 31, 61, 0.28);
-    transform-origin: 50% 118%;
-    transform: translateX(-50%) rotate(calc((var(--i) - (var(--n) - 1) / 2) * (56deg / var(--n) + 5deg)));
-  }
-  .theinmag-gift-chooser__fan[style*="--n: 1"] img { transform: translateX(-50%) rotate(-5deg); width: 50%; bottom: 14%; }
-  .theinmag-gift-chooser__plan-tag {
+    top: -14px;
+    right: 16px;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-inky-purple-navy);
+    color: #FFFFFF;
     font-family: var(--font-body);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+    white-space: nowrap;
+  }
+  /* Covers fan out from the bottom centre and poke over the top of the
+     tile. Angles come from the cover count, so any number of mags works. */
+  .theinmag-gift-chooser__fan {
+    position: relative;
+    display: block;
+    align-self: stretch;
+    min-height: 132px;
+  }
+  .theinmag-gift-chooser__fan img {
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    width: 54%;
+    height: auto;
+    border-radius: 3px;
+    box-shadow: 0 4px 12px rgba(42, 31, 61, 0.3);
+    transform-origin: 50% 125%;
+    transform: translateX(-50%) rotate(calc((var(--i) - (var(--n) - 1) / 2) * (48deg / var(--n) + 4deg)));
+  }
+  .theinmag-gift-chooser__fan[style*="--n: 1;"] img { transform: translateX(-50%) rotate(-6deg); width: 70%; }
+  .theinmag-gift-chooser__plan-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+  .theinmag-gift-chooser__plan-tag {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
     color: var(--color-purple-dark);
   }
-  .theinmag-gift-chooser__plan-title {
-    font-family: var(--font-heading);
-    font-size: clamp(19px, 5vw, 28px);
-    line-height: 1.1;
+  .theinmag-gift-chooser__plan-title { font-family: var(--font-heading); font-size: 26px; line-height: 1.05; }
+  .theinmag-gift-chooser__plan-price { font-family: var(--font-body); font-size: 14px; line-height: 1.3; }
+  .theinmag-gift-chooser__plan-price strong { font-size: 24px; font-weight: 700; margin-right: 2px; }
+  .theinmag-gift-chooser__plan-save {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-mint);
+    color: var(--color-inky-purple-navy);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 700;
   }
-  .theinmag-gift-chooser__plan-price { font-family: var(--font-body); font-size: 13px; line-height: 1.3; }
-  .theinmag-gift-chooser__plan-price strong { display: block; font-size: clamp(18px, 4.6vw, 24px); font-weight: 700; }
+  .theinmag-gift-chooser__plan-fine { font-family: var(--font-body); font-size: 13px; line-height: 1.35; opacity: 0.8; }
   .theinmag-gift-chooser__plan-btn {
     margin-top: 8px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: 44px;
-    padding: 0 16px;
+    padding: 0 18px;
     border-radius: var(--radius-button);
     border: 2px solid var(--color-purple-dark);
     font-family: var(--font-body);
@@ -486,12 +548,27 @@
     color: var(--color-inky-purple-navy);
     box-shadow: var(--shadow-button-yellow);
   }
-  .theinmag-gift-chooser__plan-link:focus-visible { outline: 2px solid var(--color-purple-dark); outline-offset: 4px; border-radius: 12px; }
+  .theinmag-gift-chooser__plan-link:focus-visible { outline: 3px solid var(--color-purple-dark); outline-offset: 3px; }
   @media (hover: hover) {
-    .theinmag-gift-chooser__plan-link:hover .theinmag-gift-chooser__fan { transform: translateY(-4px) rotate(-2deg); }
-    .theinmag-gift-chooser__plan-link:hover .theinmag-gift-chooser__plan-btn { background-color: var(--color-purple-dark); border-color: var(--color-purple-dark); color: #FFFFFF; box-shadow: none; }
+    .theinmag-gift-chooser__plan-link:hover { transform: translateY(-4px); box-shadow: 0 14px 32px rgba(42, 31, 61, 0.18); }
   }
-  @media (prefers-reduced-motion: reduce) { .theinmag-gift-chooser__fan { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .theinmag-gift-chooser__plan-link { transition: none; } }
+  @media (min-width: 750px) {
+    /* Desktop: three tiles across, covers bursting over the top edge,
+       our pick a touch bigger. */
+    .theinmag-gift-chooser__plans { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; padding-top: 84px; align-items: end; }
+    .theinmag-gift-chooser__plan-link { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 22px 26px; gap: 6px; }
+    .theinmag-gift-chooser__fan { align-self: auto; width: 100%; min-height: 0; height: 132px; margin-top: -70px; margin-bottom: 18px; }
+    .theinmag-gift-chooser__fan img { width: 36%; bottom: 0; }
+    .theinmag-gift-chooser__fan[style*="--n: 1;"] img { width: 40%; }
+    .theinmag-gift-chooser__plan-copy { align-items: center; gap: 5px; }
+    .theinmag-gift-chooser__plan-title { font-size: 32px; }
+    .theinmag-gift-chooser__plan-price strong { font-size: 30px; display: block; margin: 0; }
+    .theinmag-gift-chooser__plan-btn { font-size: 16px; padding: 0 26px; margin-top: 12px; }
+    .theinmag-gift-chooser__plan.is-pick .theinmag-gift-chooser__plan-link { padding-bottom: 38px; }
+    .theinmag-gift-chooser__pick { right: 50%; transform: translateX(50%); top: auto; bottom: -14px; }
+  }
+
   .theinmag-gift-chooser__trust {
     margin: 22px auto 0;
     max-width: 46ch;
@@ -513,10 +590,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
+  /* Picture ABOVE the words (Ryan, 27 Nov): beside them it squeezed the text. */
   .theinmag-gift-chooser__mini {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 10px;
+    text-align: center;
+    gap: 8px;
     height: 100%;
     padding: 10px;
     border-radius: var(--radius-md);
@@ -525,19 +605,15 @@
     text-decoration: none;
     color: var(--color-inky-purple-navy);
   }
-  .theinmag-gift-chooser__mini img { width: 54px; height: auto; border-radius: 4px; flex-shrink: 0; }
-  .theinmag-gift-chooser__mini-copy { display: flex; flex-direction: column; gap: 1px; font-family: var(--font-body); min-width: 0; }
+  .theinmag-gift-chooser__mini img { width: 84px; height: 84px; object-fit: contain; border-radius: 4px; flex-shrink: 0; }
+  .theinmag-gift-chooser__mini-copy { display: flex; flex-direction: column; align-items: center; gap: 1px; font-family: var(--font-body); min-width: 0; }
   .theinmag-gift-chooser__mini-title { font-weight: 700; font-size: 14px; line-height: 1.2; }
   .theinmag-gift-chooser__mini-price { font-weight: 700; font-size: 15px; }
   .theinmag-gift-chooser__mini-note { font-size: 12px; opacity: 0.8; }
   .theinmag-gift-chooser__mini:focus-visible { outline: 2px solid var(--color-purple-dark); outline-offset: 2px; }
   @media (min-width: 750px) {
-    .theinmag-gift-chooser__plans { gap: 36px; }
-    .theinmag-gift-chooser__plan-tag { font-size: 12px; }
-    .theinmag-gift-chooser__plan-price { font-size: 15px; }
-    .theinmag-gift-chooser__plan-btn { font-size: 16px; padding: 0 28px; }
     .theinmag-gift-chooser__mini { padding: 14px; gap: 14px; }
-    .theinmag-gift-chooser__mini img { width: 72px; }
+    .theinmag-gift-chooser__mini img { width: 110px; height: 110px; }
     .theinmag-gift-chooser__mini-title { font-size: 16px; }
     .theinmag-gift-chooser__ticks { font-size: 17px; }
   }
@@ -817,6 +893,11 @@
     { "type": "text", "id": "lead_cta", "label": "Button label", "default": "Give a Membership" },
     { "type": "text", "id": "memberships_heading", "label": "Memberships row heading", "default": "Choose from our three Memberships" },
     { "type": "text", "id": "rolling_tag", "label": "Rolling tile tag", "default": "Pay as you go" },
+    { "type": "select", "id": "featured_plan", "label": "Which Membership is our pick", "default": "four", "options": [{ "value": "rolling", "label": "Rolling" }, { "value": "four", "label": "4 issues" }, { "value": "eight", "label": "8 issues" }] },
+    { "type": "text", "id": "pick_label", "label": "Label on our pick", "default": "Our pick for a gift" },
+    { "type": "text", "id": "rolling_fine", "label": "Rolling small print", "default": "Keeps going until you stop it. Stop any time." },
+    { "type": "text", "id": "four_fine", "label": "4-issue small print", "default": "Paid once. Nothing renews." },
+    { "type": "text", "id": "eight_fine", "label": "8-issue small print", "default": "Paid once. Nothing renews." },
     { "type": "text", "id": "trust_line", "label": "Trust line under the three Memberships" },
     { "type": "text", "id": "single_note", "label": "Single mag tile note", "default": "Something to wrap" },
     { "type": "text", "id": "stack_note", "label": "Digital Stack tile note", "default": "Emailed in minutes" },
