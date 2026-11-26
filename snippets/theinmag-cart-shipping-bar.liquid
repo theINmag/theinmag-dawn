@@ -49,7 +49,7 @@
       <span aria-hidden="true">🎉</span>
       You've unlocked free shipping.
     {%- else -%}
-      Spend <strong data-shipping-bar-remaining>{{ remaining_cents | money_without_trailing_zeros }}</strong> more for free shipping
+      Spend <strong data-shipping-bar-remaining>{{ remaining_cents | money_without_trailing_zeros }}</strong> more for free Aussie shipping
       <span class="theinmag-shipping-bar__arrow" aria-hidden="true">→</span>
     {%- endif -%}
   </p>
@@ -109,7 +109,7 @@
               copy.innerHTML =
                 'Spend <strong>$' +
                 (remaining / 100).toFixed(remaining % 100 === 0 ? 0 : 2) +
-                '</strong> more for free shipping <span class="theinmag-shipping-bar__arrow" aria-hidden="true">→</span>';
+                '</strong> more for free Aussie shipping <span class="theinmag-shipping-bar__arrow" aria-hidden="true">→</span>';
             }
           }
         });
