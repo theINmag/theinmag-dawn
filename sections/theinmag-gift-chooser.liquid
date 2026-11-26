@@ -89,6 +89,34 @@
       endif
     endif
   endfor
+  comment
+    Covers for the Membership fans, newest first, straight off the issues
+    collection (2026-11-26, Ryan: this page must never need touching at a
+    drop). A new issue appears in the fans the day it stops being a
+    pre-order. Liquid cannot sort on a deep metafield path, so walk the
+    issue numbers down from the newest.
+  endcomment
+  assign fan_latest = 0
+  for p in collections[issues_collection].products
+    assign p_num = p.metafields.single_mag.issue_number.value | plus: 0
+    assign p_pre = p.metafields.theinmag.is_pre_order | default: false
+    if p_num > fan_latest and p_pre == false and p.featured_image != blank
+      assign fan_latest = p_num
+    endif
+  endfor
+  assign fan_urls = ''
+  for i in (0..7)
+    assign want = fan_latest | minus: i
+    for p in collections[issues_collection].products
+      assign p_num = p.metafields.single_mag.issue_number.value | plus: 0
+      if p_num == want and p.featured_image != blank
+        assign u = p.featured_image | image_url: width: 360
+        assign fan_urls = fan_urls | append: u | append: '|'
+        break
+      endif
+    endfor
+  endfor
+  assign fan_covers = fan_urls | split: '|'
   assign current_label = ''
   if current_product != blank
     assign current_label = current_product.title | split: ' - ' | last
@@ -146,149 +174,109 @@
     </header>
 
     {%- comment -%}
-      Restructured 2026-11-26 (Ryan): the three Memberships first, single
-      mags underneath. Membership cards are text-led so the three prices
-      can be compared at a glance; the lower pair keeps its product photos.
-      Per-issue figures are worked out from the live variant prices.
+      Rebuilt 2026-11-26 (Ryan, after the first preview): the shared
+      promises are said ONCE as three ticks, then the three Memberships
+      are round picture tiles (fanned covers drawn live from the shop, so
+      the newest mag is always on top), then one trust line, then two
+      small tiles for a single mag and the Digital Stack side by side.
+      Three across even on a phone: a buyer compares all three at once.
     {%- endcomment -%}
-    <h3 class="theinmag-gift-chooser__subheading">{{ section.settings.memberships_heading | default: 'Choose from our three Memberships' }}</h3>
-    <ul class="theinmag-gift-chooser__cards theinmag-gift-chooser__cards--plans" role="list">
-
-      <li class="theinmag-gift-chooser__card theinmag-gift-chooser__card--lead theinmag-gift-chooser__card--plan">
-        <div class="theinmag-gift-chooser__body">
-          <p class="theinmag-gift-chooser__card-eyebrow">{{ section.settings.lead_eyebrow }}</p>
-          <h4 class="theinmag-gift-chooser__card-title">{{ section.settings.rolling_title | default: 'Rolling Membership' }}</h4>
-          {%- if price_rolling != blank -%}
-            <p class="theinmag-gift-chooser__price">
-              <strong class="theinmag-gift-chooser__amount">{{ price_rolling }}</strong>
-              <span class="theinmag-gift-chooser__price-note">an issue, shipping included</span>
-            </p>
-          {%- endif -%}
-          <ul class="theinmag-gift-chooser__points" role="list">
-            {%- for point in lead_points -%}
-              {%- assign pt = point | strip -%}
-              {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
-            {%- endfor -%}
-          </ul>
-          <a class="theinmag-btn theinmag-btn--primary theinmag-gift-chooser__cta" href="/products/membership?fmt=Print&length=Rolling" data-gift-cta="plan_rolling">{{ section.settings.lead_cta }}</a>
-        </div>
-      </li>
-
-      <li class="theinmag-gift-chooser__card theinmag-gift-chooser__card--plan">
-        <div class="theinmag-gift-chooser__body">
-          <p class="theinmag-gift-chooser__card-eyebrow">{{ section.settings.four_eyebrow | default: 'One payment, done' }}</p>
-          <h4 class="theinmag-gift-chooser__card-title">{{ section.settings.four_title | default: '4-Issue Membership' }}</h4>
-          {%- if price_print_4 != blank -%}
-            <p class="theinmag-gift-chooser__price">
-              <strong class="theinmag-gift-chooser__amount">{{ price_print_4 }}</strong>
-              <span class="theinmag-gift-chooser__price-note">once, for four mags, shipping included</span>
-            </p>
-          {%- endif -%}
-          <ul class="theinmag-gift-chooser__points" role="list">
-            {%- for point in four_points -%}
-              {%- assign pt = point | strip -%}
-              {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
-            {%- endfor -%}
-          </ul>
-          <a class="theinmag-btn theinmag-btn--secondary theinmag-gift-chooser__cta" href="/products/membership?fmt=Print&length=4-Issue" data-gift-cta="plan_4">{{ section.settings.four_cta | default: 'Give 4 issues' }}</a>
-        </div>
-      </li>
-
-      <li class="theinmag-gift-chooser__card theinmag-gift-chooser__card--plan">
-        <div class="theinmag-gift-chooser__body">
-          <p class="theinmag-gift-chooser__card-eyebrow">{{ section.settings.eight_eyebrow | default: 'The big one' }}</p>
-          <h4 class="theinmag-gift-chooser__card-title">{{ section.settings.eight_title | default: '8-Issue Membership' }}</h4>
-          {%- if price_print_8 != blank -%}
-            <p class="theinmag-gift-chooser__price">
-              <strong class="theinmag-gift-chooser__amount">{{ price_print_8 }}</strong>
-              <span class="theinmag-gift-chooser__price-note">once, for eight mags, shipping included</span>
-            </p>
-          {%- endif -%}
-          <ul class="theinmag-gift-chooser__points" role="list">
-            {%- for point in eight_points -%}
-              {%- assign pt = point | strip -%}
-              {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
-            {%- endfor -%}
-          </ul>
-          <a class="theinmag-btn theinmag-btn--secondary theinmag-gift-chooser__cta" href="/products/membership?fmt=Print&length=8-Issue" data-gift-cta="plan_8">{{ section.settings.eight_cta | default: 'Give 8 issues' }}</a>
-        </div>
-      </li>
-
+    <ul class="theinmag-gift-chooser__ticks" role="list">
+      {%- for point in lead_points -%}
+        {%- assign pt = point | strip -%}
+        {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
+      {%- endfor -%}
     </ul>
 
+    <h3 class="theinmag-gift-chooser__subheading">{{ section.settings.memberships_heading | default: 'Choose from our three Memberships' }}</h3>
+    <ul class="theinmag-gift-chooser__plans" role="list">
+      {%- for n in (1..3) -%}
+        {%- liquid
+          case n
+            when 1
+              assign plan_count = 1
+              assign plan_tag = section.settings.rolling_tag | default: 'Pay as you go'
+              assign plan_title = section.settings.rolling_title | default: 'Rolling'
+              assign plan_price = price_rolling
+              assign plan_note = 'an issue'
+              assign plan_href = '/products/membership?fmt=Print&length=Rolling'
+              assign plan_key = 'plan_rolling'
+              assign plan_tone = 'peach'
+            when 2
+              assign plan_count = 4
+              assign plan_tag = section.settings.four_eyebrow | default: 'One payment'
+              assign plan_title = section.settings.four_title | default: '4 issues'
+              assign plan_price = price_print_4
+              assign plan_note = 'for 4 mags'
+              assign plan_href = '/products/membership?fmt=Print&length=4-Issue'
+              assign plan_key = 'plan_4'
+              assign plan_tone = 'lavender'
+            when 3
+              assign plan_count = 8
+              assign plan_tag = section.settings.eight_eyebrow | default: 'Best value'
+              assign plan_title = section.settings.eight_title | default: '8 issues'
+              assign plan_price = price_print_8
+              assign plan_note = 'for 8 mags'
+              assign plan_href = '/products/membership?fmt=Print&length=8-Issue'
+              assign plan_key = 'plan_8'
+              assign plan_tone = 'mint'
+          endcase
+          assign fan_last = plan_count | minus: 1
+        -%}
+        <li class="theinmag-gift-chooser__plan theinmag-gift-chooser__plan--{{ plan_tone }}">
+          <a class="theinmag-gift-chooser__plan-link" href="{{ plan_href }}" data-gift-cta="{{ plan_key }}" aria-label="{{ plan_title }} Membership, {{ plan_price }} {{ plan_note }}">
+            <span class="theinmag-gift-chooser__fan" style="--n: {{ plan_count }};" aria-hidden="true">
+              {%- for i in (0..fan_last) -%}
+                {%- assign ci = fan_last | minus: i -%}
+                {%- if fan_covers[ci] != blank -%}
+                  <img src="{{ fan_covers[ci] }}" alt="" width="360" height="470" loading="lazy" style="--i: {{ i }};">
+                {%- endif -%}
+              {%- endfor -%}
+            </span>
+            <span class="theinmag-gift-chooser__plan-tag">{{ plan_tag }}</span>
+            <span class="theinmag-gift-chooser__plan-title">{{ plan_title }}</span>
+            {%- if plan_price != blank -%}
+              <span class="theinmag-gift-chooser__plan-price"><strong>{{ plan_price }}</strong> {{ plan_note }}</span>
+            {%- endif -%}
+            <span class="theinmag-gift-chooser__plan-btn{% if n == 1 %} theinmag-gift-chooser__plan-btn--lead{% endif %}">Choose</span>
+          </a>
+        </li>
+      {%- endfor -%}
+    </ul>
+    {%- if section.settings.trust_line != blank -%}
+      <p class="theinmag-gift-chooser__trust">{{ section.settings.trust_line }}</p>
+    {%- endif -%}
+
     <h3 class="theinmag-gift-chooser__subheading theinmag-gift-chooser__subheading--second">{{ section.settings.singles_heading | default: 'Or give a single mag' }}</h3>
-    <ul class="theinmag-gift-chooser__cards theinmag-gift-chooser__cards--pair" role="list">
-
-      <li class="theinmag-gift-chooser__card">
-        <div class="theinmag-gift-chooser__media">
-          {%- if current_product != blank and current_product.featured_image != blank -%}
-            {%- assign single_image = current_product.featured_image -%}
-            <img
-              src="{{ single_image | image_url: width: 900 }}"
-              srcset="{{ single_image | image_url: width: 480 }} 480w, {{ single_image | image_url: width: 900 }} 900w, {{ single_image | image_url: width: 1200 }} 1200w"
-              sizes="(min-width: 990px) 30vw, 100vw"
-              width="{{ single_image.width }}"
-              height="{{ single_image.height }}"
-              alt="{{ current_product.featured_image.alt | default: current_product.title | escape }}"
-              loading="lazy"
-            >
-          {%- endif -%}
-        </div>
-        <div class="theinmag-gift-chooser__body">
-          <p class="theinmag-gift-chooser__card-eyebrow">{{ section.settings.single_eyebrow }}</p>
-          <h4 class="theinmag-gift-chooser__card-title">{{ section.settings.single_title }}</h3>
-          {%- if current_price != blank -%}
-            <p class="theinmag-gift-chooser__price">
-              <strong class="theinmag-gift-chooser__amount">{{ current_price }}</strong>
-              <span class="theinmag-gift-chooser__price-note">{{ current_label }} in print, posted now</span>
-            </p>
-          {%- endif -%}
-          <ul class="theinmag-gift-chooser__points" role="list">
-            {%- for point in single_points -%}
-              {%- assign pt = point | strip -%}
-              {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
-            {%- endfor -%}
-          </ul>
-          <a class="theinmag-btn theinmag-btn--secondary theinmag-gift-chooser__cta" href="{{ single_link }}">{{ section.settings.single_cta }}</a>
-        </div>
-      </li>
-
-      {%- if stack != blank and stack.id != blank -%}
-      <li class="theinmag-gift-chooser__card">
-        <div class="theinmag-gift-chooser__media">
-          {%- if stack.featured_image != blank -%}
-            {%- assign stack_image = stack.featured_image -%}
-            <img
-              src="{{ stack_image | image_url: width: 900 }}"
-              srcset="{{ stack_image | image_url: width: 480 }} 480w, {{ stack_image | image_url: width: 900 }} 900w, {{ stack_image | image_url: width: 1200 }} 1200w"
-              sizes="(min-width: 990px) 30vw, 100vw"
-              width="{{ stack_image.width }}"
-              height="{{ stack_image.height }}"
-              alt="{{ section.settings.stack_image_alt | escape }}"
-              loading="lazy"
-            >
-          {%- endif -%}
-        </div>
-        <div class="theinmag-gift-chooser__body">
-          <p class="theinmag-gift-chooser__card-eyebrow">{{ section.settings.stack_eyebrow }}</p>
-          <h4 class="theinmag-gift-chooser__card-title">{{ section.settings.stack_title }}</h3>
-          {%- if stack_price != blank -%}
-            <p class="theinmag-gift-chooser__price">
-              <strong class="theinmag-gift-chooser__amount">{{ stack_price }}</strong>
-              <span class="theinmag-gift-chooser__price-note">once, for every issue so far</span>
-            </p>
-          {%- endif -%}
-          <ul class="theinmag-gift-chooser__points" role="list">
-            {%- for point in stack_points -%}
-              {%- assign pt = point | strip -%}
-              {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
-            {%- endfor -%}
-          </ul>
-          <a class="theinmag-btn theinmag-btn--secondary theinmag-gift-chooser__cta" href="{{ stack.url }}">{{ section.settings.stack_cta }}</a>
-        </div>
-      </li>
+    <ul class="theinmag-gift-chooser__minis" role="list">
+      {%- if current_product != blank -%}
+        <li>
+          <a class="theinmag-gift-chooser__mini" href="{{ current_product.url }}" data-gift-cta="single_mag">
+            {%- if current_product.featured_image != blank -%}
+              <img src="{{ current_product.featured_image | image_url: width: 240 }}" alt="" width="240" height="314" loading="lazy">
+            {%- endif -%}
+            <span class="theinmag-gift-chooser__mini-copy">
+              <span class="theinmag-gift-chooser__mini-title">{{ current_label }} in print</span>
+              <span class="theinmag-gift-chooser__mini-price">{{ current_price }}</span>
+              <span class="theinmag-gift-chooser__mini-note">{{ section.settings.single_note | default: 'Something to wrap' }}</span>
+            </span>
+          </a>
+        </li>
       {%- endif -%}
-
+      {%- if stack != blank and stack.id != blank -%}
+        <li>
+          <a class="theinmag-gift-chooser__mini" href="{{ stack.url }}" data-gift-cta="digital_stack">
+            {%- if stack.featured_image != blank -%}
+              <img src="{{ stack.featured_image | image_url: width: 240 }}" alt="" width="240" height="240" loading="lazy">
+            {%- endif -%}
+            <span class="theinmag-gift-chooser__mini-copy">
+              <span class="theinmag-gift-chooser__mini-title">{{ section.settings.stack_title }}</span>
+              <span class="theinmag-gift-chooser__mini-price">{{ stack_price }}</span>
+              <span class="theinmag-gift-chooser__mini-note">{{ section.settings.stack_note | default: 'Emailed in minutes' }}</span>
+            </span>
+          </a>
+        </li>
+      {%- endif -%}
     </ul>
 
     <div class="theinmag-gift-chooser__how">
@@ -399,6 +387,160 @@
   }
   .theinmag-gift-chooser__subheading--second { margin-top: 40px; }
   .theinmag-gift-chooser__card--plan .theinmag-gift-chooser__body { padding-top: 24px; }
+
+  .theinmag-gift-chooser__ticks {
+    list-style: none;
+    margin: 0 auto 28px;
+    padding: 0;
+    max-width: 520px;
+    display: grid;
+    gap: 8px;
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--color-inky-purple-navy);
+  }
+  .theinmag-gift-chooser__ticks li { display: flex; gap: 10px; align-items: flex-start; }
+  .theinmag-gift-chooser__ticks li::before { content: '\2713'; font-weight: 700; color: var(--color-sage-dark); flex-shrink: 0; }
+
+  .theinmag-gift-chooser__plans {
+    list-style: none;
+    margin: 0 auto;
+    padding: 0;
+    max-width: 900px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .theinmag-gift-chooser__plan-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    text-align: center;
+    text-decoration: none;
+    color: var(--color-inky-purple-navy);
+  }
+  /* The round tile. Covers fan out from the bottom centre; angles are
+     worked out in CSS from the cover count, so any number of mags works. */
+  .theinmag-gift-chooser__fan {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: #FFFFFF;
+    overflow: hidden;
+    margin-bottom: 8px;
+    box-shadow: var(--shadow-card);
+    transition: transform var(--transition-hover);
+  }
+  .theinmag-gift-chooser__plan--peach .theinmag-gift-chooser__fan { background-color: var(--color-salmon); }
+  .theinmag-gift-chooser__plan--lavender .theinmag-gift-chooser__fan { background-color: var(--color-lavender); }
+  .theinmag-gift-chooser__plan--mint .theinmag-gift-chooser__fan { background-color: var(--color-mint); }
+  .theinmag-gift-chooser__fan img {
+    position: absolute;
+    left: 50%;
+    bottom: 16%;
+    width: 44%;
+    height: auto;
+    border-radius: 3px;
+    box-shadow: 0 3px 10px rgba(42, 31, 61, 0.28);
+    transform-origin: 50% 118%;
+    transform: translateX(-50%) rotate(calc((var(--i) - (var(--n) - 1) / 2) * (56deg / var(--n) + 5deg)));
+  }
+  .theinmag-gift-chooser__fan[style*="--n: 1"] img { transform: translateX(-50%) rotate(-5deg); width: 50%; bottom: 14%; }
+  .theinmag-gift-chooser__plan-tag {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-purple-dark);
+  }
+  .theinmag-gift-chooser__plan-title {
+    font-family: var(--font-heading);
+    font-size: clamp(19px, 5vw, 28px);
+    line-height: 1.1;
+  }
+  .theinmag-gift-chooser__plan-price { font-family: var(--font-body); font-size: 13px; line-height: 1.3; }
+  .theinmag-gift-chooser__plan-price strong { display: block; font-size: clamp(18px, 4.6vw, 24px); font-weight: 700; }
+  .theinmag-gift-chooser__plan-btn {
+    margin-top: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: var(--radius-button);
+    border: 2px solid var(--color-purple-dark);
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--color-purple-dark);
+    background-color: #FFFFFF;
+  }
+  .theinmag-gift-chooser__plan-btn--lead {
+    border-color: var(--color-yellow);
+    background-color: var(--color-yellow);
+    color: var(--color-inky-purple-navy);
+    box-shadow: var(--shadow-button-yellow);
+  }
+  .theinmag-gift-chooser__plan-link:focus-visible { outline: 2px solid var(--color-purple-dark); outline-offset: 4px; border-radius: 12px; }
+  @media (hover: hover) {
+    .theinmag-gift-chooser__plan-link:hover .theinmag-gift-chooser__fan { transform: translateY(-4px) rotate(-2deg); }
+    .theinmag-gift-chooser__plan-link:hover .theinmag-gift-chooser__plan-btn { background-color: var(--color-purple-dark); border-color: var(--color-purple-dark); color: #FFFFFF; box-shadow: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .theinmag-gift-chooser__fan { transition: none; } }
+  .theinmag-gift-chooser__trust {
+    margin: 22px auto 0;
+    max-width: 46ch;
+    text-align: center;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--color-inky-purple-navy);
+    text-wrap: balance;
+  }
+
+  .theinmag-gift-chooser__minis {
+    list-style: none;
+    margin: 0 auto;
+    padding: 0;
+    max-width: 640px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .theinmag-gift-chooser__mini {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 100%;
+    padding: 10px;
+    border-radius: var(--radius-md);
+    background-color: #FFFFFF;
+    box-shadow: var(--shadow-card);
+    text-decoration: none;
+    color: var(--color-inky-purple-navy);
+  }
+  .theinmag-gift-chooser__mini img { width: 54px; height: auto; border-radius: 4px; flex-shrink: 0; }
+  .theinmag-gift-chooser__mini-copy { display: flex; flex-direction: column; gap: 1px; font-family: var(--font-body); min-width: 0; }
+  .theinmag-gift-chooser__mini-title { font-weight: 700; font-size: 14px; line-height: 1.2; }
+  .theinmag-gift-chooser__mini-price { font-weight: 700; font-size: 15px; }
+  .theinmag-gift-chooser__mini-note { font-size: 12px; opacity: 0.8; }
+  .theinmag-gift-chooser__mini:focus-visible { outline: 2px solid var(--color-purple-dark); outline-offset: 2px; }
+  @media (min-width: 750px) {
+    .theinmag-gift-chooser__plans { gap: 36px; }
+    .theinmag-gift-chooser__plan-tag { font-size: 12px; }
+    .theinmag-gift-chooser__plan-price { font-size: 15px; }
+    .theinmag-gift-chooser__plan-btn { font-size: 16px; padding: 0 28px; }
+    .theinmag-gift-chooser__mini { padding: 14px; gap: 14px; }
+    .theinmag-gift-chooser__mini img { width: 72px; }
+    .theinmag-gift-chooser__mini-title { font-size: 16px; }
+    .theinmag-gift-chooser__ticks { font-size: 17px; }
+  }
 
   .theinmag-gift-chooser__cards {
     list-style: none;
@@ -674,6 +816,10 @@
     { "type": "textarea", "id": "lead_points", "label": "Points (one per line)", "default": "Posted to the child in February, June and October\nArrives with their name on it\nYour message goes in with the first mag" },
     { "type": "text", "id": "lead_cta", "label": "Button label", "default": "Give a Membership" },
     { "type": "text", "id": "memberships_heading", "label": "Memberships row heading", "default": "Choose from our three Memberships" },
+    { "type": "text", "id": "rolling_tag", "label": "Rolling tile tag", "default": "Pay as you go" },
+    { "type": "text", "id": "trust_line", "label": "Trust line under the three Memberships" },
+    { "type": "text", "id": "single_note", "label": "Single mag tile note", "default": "Something to wrap" },
+    { "type": "text", "id": "stack_note", "label": "Digital Stack tile note", "default": "Emailed in minutes" },
     { "type": "text", "id": "rolling_title", "label": "Rolling card title", "default": "Rolling Membership" },
     { "type": "text", "id": "four_eyebrow", "label": "4-issue eyebrow", "default": "One payment, done" },
     { "type": "text", "id": "four_title", "label": "4-issue title", "default": "4-Issue Membership" },

@@ -28,7 +28,7 @@
       {%- for block in section.blocks -%}
         <li class="theinmag-gift-for__card theinmag-gift-for__card--{{ block.settings.tone }}" {{ block.shopify_attributes }}>
           {%- if block.settings.image_url != blank -%}
-            <img class="theinmag-gift-for__image" src="{{ block.settings.image_url }}" alt="{{ block.settings.image_alt | escape }}" width="900" height="990" loading="lazy">
+            <img class="theinmag-gift-for__image" src="{{ block.settings.image_url }}" alt="{{ block.settings.image_alt | escape }}" width="1200" height="900" loading="lazy">
           {%- endif -%}
           <h3 class="theinmag-gift-for__title">{{ block.settings.title }}</h3>
           <p class="theinmag-gift-for__body">{{ block.settings.body }}</p>
@@ -76,13 +76,21 @@
     margin: 12px auto 0;
     text-wrap: balance;
   }
+  /* Phones: a swipe rail, so four picture cards cost one card of height. */
   .theinmag-gift-for__cards {
     list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
+    margin: 0 -20px;
+    padding: 4px 20px 16px;
+    display: flex;
     gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 20px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
+  .theinmag-gift-for__cards::-webkit-scrollbar { display: none; }
+  .theinmag-gift-for__card { flex: 0 0 82%; max-width: 360px; scroll-snap-align: start; overflow: hidden; }
   .theinmag-gift-for__card {
     border-radius: var(--radius-lg);
     padding: 22px 22px 20px;
@@ -102,7 +110,7 @@
     width: calc(100% + 44px);
     max-width: none;
     height: auto;
-    aspect-ratio: 10 / 11;
+    aspect-ratio: 4 / 3;
     object-fit: cover;
     margin: -22px -22px 6px;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
@@ -139,7 +147,8 @@
     gap: 6px;
   }
   @media (min-width: 750px) {
-    .theinmag-gift-for__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .theinmag-gift-for__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; overflow: visible; }
+    .theinmag-gift-for__card { max-width: none; }
     .theinmag-gift-for__card { padding: 28px 28px 24px; }
     .theinmag-gift-for__image { width: calc(100% + 56px); margin: -28px -28px 8px; }
     .theinmag-gift-for--four .theinmag-gift-for__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
