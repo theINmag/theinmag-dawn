@@ -13,15 +13,13 @@
     "hero": {
       "type": "theinmag-gift-hero",
       "settings": {
-        "eyebrow": "Gifts for creative kids",
         "headline": "A gift with\ntheir name on it",
-        "subhead": "Picture their face when a magazine arrives with their name on it, full of creations by kids their age.",
+        "emphasis": "their name",
+        "subhead": "Picture their face when a real magazine lands in the letterbox, full of creations by kids their age.",
         "cta_label": "Choose a gift",
         "cta_anchor": "#gift-chooser",
-        "video_phone_url": "https://cdn.shopify.com/s/files/1/0980/5031/0460/files/gift-hero-phone-v2.mp4?v=1795687883",
-        "video_desktop_url": "https://cdn.shopify.com/s/files/1/0980/5031/0460/files/gift-hero-desktop-v2.mp4?v=1795687898",
-        "poster_phone_url": "https://cdn.shopify.com/s/files/1/0980/5031/0460/files/gift-hero-phone-poster-v2.jpg?v=1795687904",
-        "poster_desktop_url": "https://cdn.shopify.com/s/files/1/0980/5031/0460/files/gift-hero-desktop-poster-v2.jpg?v=1795687913"
+        "video_url": "https://cdn.shopify.com/s/files/1/0980/5031/0460/files/gift-hero-phone-v2.mp4?v=1795687883",
+        "poster_url": "https://cdn.shopify.com/s/files/1/0980/5031/0460/files/gift-hero-phone-poster-v2.jpg?v=1795687904"
       }
     },
     "pillars": {
@@ -76,7 +74,7 @@
     "chooser": {
       "type": "theinmag-gift-chooser",
       "settings": {
-        "eyebrow": "Pick the gift",
+        "eyebrow": "",
         "heading": "Which gift suits them?",
         "intro": "",
         "lead_eyebrow": "Most gift-givers pick this",
@@ -99,8 +97,8 @@
         "step_3_body": "A short note goes in with the first mag. Forgot? Email <a href=\"mailto:heyhey@theinmag.com.au\">heyhey@theinmag.com.au</a> with your order number.",
         "show_xmas": true,
         "xmas_line": "Ordering for Christmas? Print posts within three business days, so order by mid-December. Cutting it fine? The Digital Stack arrives in minutes.",
-        "padding_top": 72,
-        "padding_bottom": 72,
+        "padding_top": 64,
+        "padding_bottom": 64,
         "stack_handle": "digital-stack",
         "stack_eyebrow": "Last-minute? Emailed in minutes",
         "stack_title": "The Digital Stack",
@@ -120,7 +118,12 @@
         "single_note": "Something to wrap",
         "stack_note": "Emailed in minutes",
         "featured_plan": "four",
-        "pick_label": "Our pick for a gift"
+        "pick_label": "Our pick for a gift",
+        "heading_emphasis": "suits them?",
+        "rolling_fine": "Billed before each mag. Stop any time.",
+        "four_fine": "Paid once. Nothing renews.",
+        "eight_fine": "Paid once. Nothing renews.",
+        "singles_heading": "Or give a single mag"
       }
     },
     "pull_quote": {
@@ -234,13 +237,13 @@
     "gift_for": {
       "type": "theinmag-gift-for",
       "settings": {
-        "eyebrow": "Find their match",
         "heading": "Who is theINmag a good gift for?",
         "intro": "Made for kids aged 5 to 13 who like to make things.",
-        "columns": "two",
+        "columns": "four",
         "surface": "cream",
         "padding_top": 64,
-        "padding_bottom": 64
+        "padding_bottom": 64,
+        "heading_emphasis": "good gift"
       },
       "blocks": {
         "c1": {
@@ -362,16 +365,13 @@
     "reviews": {
       "type": "theinmag-gift-reviews",
       "settings": {
-        "surface": "cream",
-        "eyebrow": "Real reviews, word for word",
         "heading": "What gift-givers say",
+        "emphasis": "gift-givers",
         "show_aggregate": true,
-        "interval": 4.5,
-        "cta_label": "",
-        "cta_link": "#gift-chooser",
         "all_label": "Read every review",
-        "padding_top": 40,
-        "padding_bottom": 36
+        "interval": 4.5,
+        "padding_top": 56,
+        "padding_bottom": 56
       },
       "blocks": {
         "r1": {
@@ -471,7 +471,6 @@
     "inside": {
       "type": "theinmag-gift-inside",
       "settings": {
-        "eyebrow": "A look inside",
         "heading": "What happens when they open it?",
         "strapline": "Art · Humour · Friendship · Stories · Photos · Hobbies",
         "intro": "Those six words are printed on the cover. This is what they look like inside.",
@@ -479,7 +478,8 @@
         "cta_label": "Choose a gift",
         "cta_link": "#gift-chooser",
         "padding_top": 64,
-        "padding_bottom": 64
+        "padding_bottom": 64,
+        "heading_emphasis": "open it?"
       },
       "blocks": {
         "c1": {
@@ -558,9 +558,9 @@
     "hero",
     "reviews",
     "chooser",
+    "pillars",
     "inside",
     "flip",
-    "pillars",
     "pull_quote",
     "gift_for",
     "press",

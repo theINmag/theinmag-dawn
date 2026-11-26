@@ -13,15 +13,21 @@
   colour alone.
 {%- endcomment -%}
 
+{%- liquid
+  assign heading_html = section.settings.heading
+  assign h_em = section.settings.heading_emphasis | strip
+  if h_em != blank
+    assign h_em_html = '<span class="theinmag-gift-swipe">' | append: h_em | append: '</span>'
+    assign heading_html = section.settings.heading | replace: h_em, h_em_html
+  endif
+-%}
+
 <section class="theinmag-gift-for theinmag-gift-for--{{ section.settings.columns }} theinmag-gift-for--bg-{{ section.settings.surface }}" aria-labelledby="gift-for-heading-{{ section.id }}" style="--gf-pt: {{ section.settings.padding_top }}px; --gf-pb: {{ section.settings.padding_bottom }}px;">
   <div class="theinmag-gift-for__inner">
-    <header class="theinmag-gift-for__header">
-      {%- if section.settings.eyebrow != blank -%}
-        <p class="theinmag-gift-for__eyebrow">{{ section.settings.eyebrow }}</p>
-      {%- endif -%}
-      <h2 id="gift-for-heading-{{ section.id }}" class="theinmag-gift-for__heading">{{ section.settings.heading }}</h2>
+    <header class="theinmag-gift-head theinmag-gift-for__header">
+      <h2 id="gift-for-heading-{{ section.id }}" class="theinmag-gift-head__title">{{ heading_html }}</h2>
       {%- if section.settings.intro != blank -%}
-        <p class="theinmag-gift-for__intro">{{ section.settings.intro }}</p>
+        <p class="theinmag-gift-head__lede">{{ section.settings.intro }}</p>
       {%- endif -%}
     </header>
     <ul class="theinmag-gift-for__cards" role="list">
@@ -92,7 +98,8 @@
   .theinmag-gift-for__cards::-webkit-scrollbar { display: none; }
   .theinmag-gift-for__card { flex: 0 0 82%; max-width: 360px; scroll-snap-align: start; overflow: hidden; }
   .theinmag-gift-for__card {
-    border-radius: var(--radius-lg);
+    border-radius: 0;
+    box-shadow: 0 1px 6px rgba(123, 79, 158, 0.1);
     padding: 22px 22px 20px;
     display: flex;
     flex-direction: column;
@@ -113,7 +120,7 @@
     aspect-ratio: 4 / 3;
     object-fit: cover;
     margin: -22px -22px 6px;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border-radius: 0;
   }
   .theinmag-gift-for--four .theinmag-gift-for__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .theinmag-gift-for--four .theinmag-gift-for__card { padding: 14px 14px 16px; }
@@ -121,10 +128,11 @@
   .theinmag-gift-for--four .theinmag-gift-for__title { font-size: clamp(17px, 2.6vw, 22px); }
   .theinmag-gift-for--four .theinmag-gift-for__body { font-size: 14px; }
   .theinmag-gift-for__title {
-    font-family: var(--font-heading);
-    font-weight: 400;
-    font-size: clamp(21px, 3.4vw, 26px);
-    line-height: 1.15;
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: clamp(19px, 2.2vw, 23px);
+    line-height: 1.25;
+    letter-spacing: -0.005em;
     margin: 0;
   }
   .theinmag-gift-for__body {
@@ -163,8 +171,8 @@
   "tag": "section",
   "class": "theinmag-gift-for-section",
   "settings": [
-    { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
     { "type": "text", "id": "heading", "label": "Heading (a real question)", "default": "Who is theINmag a good gift for?" },
+    { "type": "text", "id": "heading_emphasis", "label": "Words to put the swipe behind" },
     { "type": "textarea", "id": "intro", "label": "Intro" },
     { "type": "select", "id": "columns", "label": "Layout", "default": "two", "options": [{ "value": "two", "label": "Two across (text cards)" }, { "value": "four", "label": "Four across (photo cards)" }] },
     { "type": "select", "id": "surface", "label": "Background", "default": "cream", "options": [{ "value": "cream", "label": "Cream with coloured cards" }, { "value": "lavender", "label": "Lavender with white cards" }] },

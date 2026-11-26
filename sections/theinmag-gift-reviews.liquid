@@ -1,28 +1,33 @@
 {%- comment -%}
   theinmag-gift-reviews
-  Review carousel for /pages/gifts (rebuilt 2026-11-26 on Ryan's notes):
-  one card in true focus, its neighbours smaller and soft, a warm glow
-  behind, a different kid-drawn mINion on top of every card, and it
-  turns by itself every few seconds.
+  Review carousel for /pages/gifts. Third pass, 27 Nov 2026, on Ryan's
+  notes: no big gap under the heading, cards that widen for long reviews
+  so heights stay even, arrows beside the centre card, and an endless
+  loop (it never reaches an end).
 
-  Every review is a block copied WORD FOR WORD from Judge.me by hand:
-  nothing invented, the cherry-pick is deliberate, and no child's full
-  name ever appears. Never edit a customer's words; to shorten, pick a
-  different review.
+  Surface: the homepage reviews chapter, wave-purple with the dots PNG
+  and cream cards, so this reads as the same family as the homepage.
 
-  How it behaves:
-    - It is a native scroller with scroll-snap, so swiping on a phone and
-      trackpad or arrow buttons on desktop all just work.
-    - Auto-turn only runs while the section is on screen, pauses the
-      moment someone touches, hovers or tabs into it, stops for good
-      after a manual swipe, and never runs for reduced-motion visitors.
-    - With no JavaScript every card is fully readable (the dim and blur
-      only switch on once the script has marked a card as active).
+  Every review is a block copied WORD FOR WORD from Judge.me by hand.
+  Nothing is invented, and no child's full name appears. Never edit a
+  customer's words; to shorten, pick a different review.
 
-  mINions come from the sitewide character pool (random, distinct per
-  page, the bomb excluded). The rating count is LIVE from Judge.me.
-  No Review / AggregateRating JSON-LD here on purpose (Google reserves
-  it for single-item pages).
+  How it works:
+    - A native scroller with scroll-snap: swipe, trackpad and keyboard
+      all work without the script.
+    - Endless loop: the script adds a copy of the set before and after
+      the real one (copies are aria-hidden and inert, so readers and
+      crawlers meet each review once) and quietly jumps back to the
+      middle set when the scroll settles.
+    - Width follows the length of the review (desktop), so a long
+      review gets a wider card instead of a taller one.
+    - Auto-turn only runs on screen, pauses on hover and focus, stops
+      for good after a manual swipe or an arrow, and never runs for
+      reduced-motion visitors.
+    - With no JavaScript every card is fully readable.
+
+  mINions come from the sitewide character pool. The count is LIVE.
+  No Review / AggregateRating JSON-LD here on purpose.
 {%- endcomment -%}
 
 {% render 'theinmag-character-pool' %}
@@ -32,34 +37,50 @@
   assign jm_count = grid.number_of_reviews | default: 0 | plus: 0
   assign jm_rating = grid.average_rating | default: 0 | plus: 0
   assign sid = section.id
+  assign heading = section.settings.heading
+  assign em = section.settings.emphasis | strip
+  if em != blank
+    assign em_html = '<span class="theinmag-gift-swipe">' | append: em | append: '</span>'
+    assign heading = heading | replace: em, em_html
+  endif
 -%}
 
 <section
-  class="theinmag-gift-reviews theinmag-gift-reviews--{{ section.settings.surface }}"
+  class="theinmag-gift-reviews"
   data-theinmag-gift-reviews
   data-interval="{{ section.settings.interval | times: 1000 }}"
   aria-labelledby="gift-reviews-heading-{{ sid }}"
   style="--gr-pt: {{ section.settings.padding_top }}px; --gr-pb: {{ section.settings.padding_bottom }}px;"
 >
-  <span class="theinmag-gift-reviews__glow" aria-hidden="true"></span>
+  <img class="theinmag-gift-reviews__dots" src="{{ 'dotsforbehindtam.png' | asset_url }}" alt="" aria-hidden="true" loading="lazy" width="1600" height="900">
   <div class="theinmag-gift-reviews__inner">
     <header class="theinmag-gift-reviews__header">
-      {%- if section.settings.eyebrow != blank -%}
-        <p class="theinmag-gift-reviews__eyebrow">{{ section.settings.eyebrow }}</p>
-      {%- endif -%}
-      <h2 id="gift-reviews-heading-{{ sid }}" class="theinmag-gift-reviews__heading">{{ section.settings.heading }}</h2>
+      <h2 id="gift-reviews-heading-{{ sid }}" class="theinmag-gift-reviews__heading">{{ heading }}</h2>
       {%- if section.settings.show_aggregate and jm_count >= 20 -%}
         <p class="theinmag-gift-reviews__aggregate">
           <span class="theinmag-gift-reviews__stars" aria-hidden="true">★★★★★</span>
           <span>{{ jm_rating | round: 1 }} out of 5 from {{ jm_count }} reviews</span>
+          {%- if section.settings.all_label != blank -%}
+            <a class="theinmag-gift-reviews__all" href="/pages/reviews">{{ section.settings.all_label }}</a>
+          {%- endif -%}
         </p>
       {%- endif -%}
     </header>
 
     <div class="theinmag-gift-reviews__viewport">
+      <span class="theinmag-gift-reviews__glow" aria-hidden="true"></span>
       <ul class="theinmag-gift-reviews__track" role="list" data-gift-reviews-track tabindex="0" aria-label="Reviews from gift-givers. Swipe or use the arrow buttons.">
         {%- for block in section.blocks -%}
-          <li class="theinmag-gift-reviews__card" data-gift-reviews-card {{ block.shopify_attributes }}>
+          {%- liquid
+            assign len = block.settings.body | size
+            assign size_class = 'm'
+            if len < 100
+              assign size_class = 's'
+            elsif len > 200
+              assign size_class = 'l'
+            endif
+          -%}
+          <li class="theinmag-gift-reviews__card theinmag-gift-reviews__card--{{ size_class }}" data-gift-reviews-card {{ block.shopify_attributes }}>
             <span class="theinmag-gift-reviews__minion" data-theinmag-pool-character aria-hidden="true"></span>
             <span class="theinmag-gift-reviews__card-stars" role="img" aria-label="5 out of 5 stars">★★★★★</span>
             <blockquote class="theinmag-gift-reviews__quote"><p>{{ block.settings.body }}</p></blockquote>
@@ -72,20 +93,9 @@
           </li>
         {%- endfor -%}
       </ul>
-      <div class="theinmag-gift-reviews__arrows">
-        <button type="button" class="theinmag-gift-reviews__arrow" data-gift-reviews-prev aria-label="Previous review">&larr;</button>
-        <button type="button" class="theinmag-gift-reviews__arrow" data-gift-reviews-next aria-label="Next review">&rarr;</button>
-      </div>
+      <button type="button" class="theinmag-gift-reviews__arrow theinmag-gift-reviews__arrow--prev" data-gift-reviews-prev aria-label="Previous review">&larr;</button>
+      <button type="button" class="theinmag-gift-reviews__arrow theinmag-gift-reviews__arrow--next" data-gift-reviews-next aria-label="Next review">&rarr;</button>
     </div>
-
-    {%- if section.settings.cta_label != blank -%}
-      <p class="theinmag-gift-reviews__cta-row">
-        <a class="theinmag-btn theinmag-btn--primary" href="{{ section.settings.cta_link }}" data-gift-cta="reviews">{{ section.settings.cta_label }}</a>
-        {%- if section.settings.all_label != blank -%}
-          <a class="theinmag-gift-reviews__all" href="/pages/reviews">{{ section.settings.all_label }}</a>
-        {%- endif -%}
-      </p>
-    {%- endif -%}
   </div>
 </section>
 
@@ -95,73 +105,103 @@
       if (root.dataset.bound) return;
       root.dataset.bound = '1';
       var track = root.querySelector('[data-gift-reviews-track]');
-      var cards = Array.prototype.slice.call(root.querySelectorAll('[data-gift-reviews-card]'));
-      if (!track || cards.length < 2) return;
+      var originals = Array.prototype.slice.call(root.querySelectorAll('[data-gift-reviews-card]'));
+      if (!track || originals.length < 3) return;
       var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var interval = parseInt(root.dataset.interval, 10) || 4500;
-      var active = 0, timer = null, onScreen = false, held = false, stopped = false, autoMoving = false, ticking = false;
+      var n = originals.length;
+      var cards = [], active = n, timer = null, settle = null;
+      var onScreen = false, held = false, stopped = false, ticking = false;
 
+      function build() {
+        /* A copy of the set before and after the real one. Copies are
+           hidden from assistive tech and cannot take focus. Built after
+           the character pool has filled the slots, so copies carry the
+           same mINion as their original. */
+        var before = document.createDocumentFragment(), after = document.createDocumentFragment();
+        originals.forEach(function (c) {
+          [before, after].forEach(function (frag) {
+            var k = c.cloneNode(true);
+            k.setAttribute('aria-hidden', 'true');
+            k.setAttribute('data-clone', '');
+            k.removeAttribute('data-gift-reviews-card');
+            k.querySelectorAll('[data-theinmag-pool-character]').forEach(function (s) { s.removeAttribute('data-theinmag-pool-character'); s.classList.add('is-popped'); });
+            frag.appendChild(k);
+          });
+        });
+        track.insertBefore(before, track.firstChild);
+        track.appendChild(after);
+        cards = Array.prototype.slice.call(track.children);
+      }
       function centreOf(card) { return card.offsetLeft + card.offsetWidth / 2; }
+      function jumpTo(i) {
+        var prev = track.style.scrollSnapType;
+        track.style.scrollSnapType = 'none';
+        track.scrollLeft = centreOf(cards[i]) - track.clientWidth / 2;
+        track.style.scrollSnapType = prev;
+      }
+      function nearest() {
+        var mid = track.scrollLeft + track.clientWidth / 2, best = 0, bestD = Infinity;
+        for (var i = 0; i < cards.length; i++) {
+          var d = Math.abs(centreOf(cards[i]) - mid);
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        return best;
+      }
       function mark() {
         ticking = false;
-        var mid = track.scrollLeft + track.clientWidth / 2, best = 0, bestD = Infinity;
-        cards.forEach(function (c, i) {
-          var d = Math.abs(centreOf(c) - mid);
-          if (d < bestD) { bestD = d; best = i; }
-        });
-        active = best;
-        cards.forEach(function (c, i) { c.classList.toggle('is-active', i === best); });
+        active = nearest();
+        for (var i = 0; i < cards.length; i++) cards[i].classList.toggle('is-active', i === active);
       }
-      function go(i, smooth) {
-        var n = (i + cards.length) % cards.length;
-        var left = centreOf(cards[n]) - track.clientWidth / 2;
-        track.scrollTo({ left: left, behavior: (smooth && !reduce) ? 'smooth' : 'auto' });
+      function recentre() {
+        /* Scroll has settled: if we are in a copy, hop to the same card
+           in the real set. Same card, same place on screen, no flicker. */
+        var i = nearest();
+        if (i < n) { jumpTo(i + n); } else if (i >= 2 * n) { jumpTo(i - n); }
+        mark();
+      }
+      function go(i) {
+        var left = centreOf(cards[i]) - track.clientWidth / 2;
+        track.scrollTo({ left: left, behavior: reduce ? 'auto' : 'smooth' });
       }
       function play() {
         clearInterval(timer);
         if (reduce || stopped || held || !onScreen || document.hidden) return;
-        timer = setInterval(function () {
-          autoMoving = true;
-          go(active + 1, true);
-          setTimeout(function () { autoMoving = false; }, 900);
-        }, interval);
+        timer = setInterval(function () { go(nearest() + 1); }, interval);
       }
 
-      track.addEventListener('scroll', function () {
-        if (!ticking) { ticking = true; requestAnimationFrame(mark); }
-      }, { passive: true });
-      /* A real swipe or wheel means the visitor has taken over: stop turning. */
-      ['touchstart', 'wheel'].forEach(function (evt) {
-        track.addEventListener(evt, function () { stopped = true; clearInterval(timer); }, { passive: true });
-      });
-      root.addEventListener('pointerenter', function () { held = true; clearInterval(timer); });
-      root.addEventListener('pointerleave', function () { held = false; play(); });
-      root.addEventListener('focusin', function () { held = true; clearInterval(timer); });
-      root.addEventListener('focusout', function () { held = false; play(); });
-      document.addEventListener('visibilitychange', play);
-
-      var prev = root.querySelector('[data-gift-reviews-prev]');
-      var next = root.querySelector('[data-gift-reviews-next]');
-      if (prev) prev.addEventListener('click', function () { stopped = true; clearInterval(timer); go(active - 1, true); });
-      if (next) next.addEventListener('click', function () { stopped = true; clearInterval(timer); go(active + 1, true); });
-
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (entries) {
-          onScreen = entries[0].isIntersecting;
-          play();
-        }, { threshold: 0.35 }).observe(root);
-      } else {
-        onScreen = true;
+      function start() {
+        build();
+        jumpTo(n + 1); /* second real card: three in view from the start */
+        mark();
+        root.classList.add('is-ready');
+        track.addEventListener('scroll', function () {
+          if (!ticking) { ticking = true; requestAnimationFrame(mark); }
+          clearTimeout(settle);
+          settle = setTimeout(recentre, 160);
+        }, { passive: true });
+        ['touchstart', 'wheel'].forEach(function (evt) {
+          track.addEventListener(evt, function () { stopped = true; clearInterval(timer); }, { passive: true });
+        });
+        root.addEventListener('pointerenter', function () { held = true; clearInterval(timer); });
+        root.addEventListener('pointerleave', function () { held = false; play(); });
+        root.addEventListener('focusin', function () { held = true; clearInterval(timer); });
+        root.addEventListener('focusout', function () { held = false; play(); });
+        document.addEventListener('visibilitychange', play);
+        root.querySelectorAll('[data-gift-reviews-prev]').forEach(function (b) {
+          b.addEventListener('click', function () { stopped = true; clearInterval(timer); go(nearest() - 1); });
+        });
+        root.querySelectorAll('[data-gift-reviews-next]').forEach(function (b) {
+          b.addEventListener('click', function () { stopped = true; clearInterval(timer); go(nearest() + 1); });
+        });
+        window.addEventListener('resize', function () { jumpTo(nearest()); });
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(function (entries) { onScreen = entries[0].isIntersecting; play(); }, { threshold: 0.35 }).observe(root);
+        } else { onScreen = true; play(); }
       }
-
-      /* Start on the SECOND card so three are in view from the first second
-         (one in focus, a soft neighbour either side), then switch the focus
-         styling on. */
-      go(cards.length > 2 ? 1 : 0, false);
-      mark();
-      root.classList.add('is-ready');
-      window.addEventListener('resize', function () { go(active, false); });
-      play();
+      /* Wait for the character pool to fill the slots before copying. */
+      if (document.readyState === 'complete') { setTimeout(start, 60); }
+      else { window.addEventListener('load', function () { setTimeout(start, 60); }, { once: true }); }
     });
   })();
 </script>
@@ -170,70 +210,70 @@
   .theinmag-gift-reviews {
     position: relative;
     overflow: hidden;
-    padding: var(--gr-pt, 48px) 0 var(--gr-pb, 48px);
-    background-color: var(--color-cream);
+    padding: var(--gr-pt, 56px) 0 var(--gr-pb, 56px);
+    background-color: var(--color-wave-purple);
     color: var(--color-inky-purple-navy);
     isolation: isolate;
   }
-  .theinmag-gift-reviews--lavender { background-color: var(--color-lavender); }
-  .theinmag-gift-reviews--mint { background-color: var(--color-mint); }
-  /* The warm glow behind the focused card. */
-  .theinmag-gift-reviews__glow {
+  .theinmag-gift-reviews__dots {
     position: absolute;
     left: 50%;
-    top: 58%;
-    width: min(680px, 120vw);
-    aspect-ratio: 1.5;
-    transform: translate(-50%, -50%);
-    background: radial-gradient(closest-side, var(--color-wave-peach) 0%, var(--color-peach) 38%, transparent 72%);
-    opacity: 0.85;
-    filter: blur(28px);
+    top: 50%;
+    width: 160%;
+    max-width: none;
+    height: auto;
+    transform: translate(-50%, -50%) rotate(8deg);
+    opacity: 0.5;
     z-index: -1;
     pointer-events: none;
   }
-  .theinmag-gift-reviews__inner { max-width: 1200px; margin: 0 auto; }
-  .theinmag-gift-reviews__header { text-align: center; padding: 0 20px; margin-bottom: 8px; }
-  .theinmag-gift-reviews__eyebrow {
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 12px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    margin: 0 0 8px;
-    color: var(--color-purple-dark);
-  }
+  .theinmag-gift-reviews__inner { max-width: 1320px; margin: 0 auto; }
+  .theinmag-gift-reviews__header { text-align: center; padding: 0 20px; }
   .theinmag-gift-reviews__heading {
     font-family: var(--font-heading);
     font-weight: 400;
-    font-size: clamp(26px, 5.4vw, 40px);
+    font-size: clamp(30px, 5vw, 48px);
     line-height: 1.12;
     margin: 0;
-    text-wrap: balance;
   }
   .theinmag-gift-reviews__aggregate {
     display: inline-flex;
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    gap: 8px;
+    gap: 8px 12px;
     font-family: var(--font-body);
     font-weight: 600;
-    font-size: 14px;
+    font-size: 15px;
     margin: 12px 0 0;
   }
   .theinmag-gift-reviews__stars,
-  .theinmag-gift-reviews__card-stars { color: var(--color-sandy-orange-dark); letter-spacing: 2px; }
+  .theinmag-gift-reviews__card-stars { color: var(--color-yellow); letter-spacing: 2px; text-shadow: 0 1px 0 var(--color-yellow-shadow); }
+  .theinmag-gift-reviews__all { color: var(--color-inky-purple-navy); font-weight: 600; text-underline-offset: 4px; }
 
   .theinmag-gift-reviews__viewport { position: relative; }
+  /* The warm glow behind the focused card. */
+  .theinmag-gift-reviews__glow {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    width: min(560px, 110vw);
+    aspect-ratio: 1.5;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, #FFFFFF 0%, var(--color-lavender) 42%, transparent 74%);
+    opacity: 0.9;
+    filter: blur(26px);
+    pointer-events: none;
+  }
   .theinmag-gift-reviews__track {
-    --card-w: min(78vw, 320px);
+    --card-w: min(80vw, 320px);
+    position: relative;
     list-style: none;
     margin: 0;
-    /* Side padding lets the first and last card sit dead centre. */
-    padding: 64px calc(50% - var(--card-w) / 2) 26px;
+    /* Top room is only what the mINion needs to stand on the card. */
+    padding: 58px calc(50% - var(--card-w) / 2) 20px;
     display: flex;
-    /* Cards size to their own words (a long review must not stretch a short one). */
-    align-items: center;
+    align-items: flex-start;
     gap: 14px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
@@ -241,15 +281,14 @@
     scrollbar-width: none;
   }
   .theinmag-gift-reviews__track::-webkit-scrollbar { display: none; }
-  .theinmag-gift-reviews__track:focus-visible { outline: 2px solid var(--color-purple-dark); outline-offset: -4px; }
+  .theinmag-gift-reviews__track:focus-visible { outline: 2px solid var(--color-inky-purple-navy); outline-offset: -4px; }
   .theinmag-gift-reviews__card {
     position: relative;
     flex: 0 0 var(--card-w);
     scroll-snap-align: center;
-    background-color: #FFFFFF;
-    border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-card);
-    padding: 46px 22px 20px;
+    background-color: var(--color-cream);
+    box-shadow: 0 2px 10px rgba(42, 31, 61, 0.12);
+    padding: 44px 24px 22px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -257,38 +296,35 @@
     gap: 10px;
     transition: transform 0.45s ease, opacity 0.45s ease, filter 0.45s ease, box-shadow 0.45s ease;
   }
-  /* Focus styling only once the script is running, so a no-JS visitor
-     reads every card at full strength. */
   .theinmag-gift-reviews.is-ready .theinmag-gift-reviews__card {
     transform: scale(0.88);
-    opacity: 0.55;
+    opacity: 0.6;
     filter: blur(1.5px);
   }
   .theinmag-gift-reviews.is-ready .theinmag-gift-reviews__card.is-active {
     transform: scale(1);
     opacity: 1;
     filter: none;
-    box-shadow: 0 14px 40px rgba(217, 120, 58, 0.28), var(--shadow-card);
+    box-shadow: 0 18px 44px rgba(42, 31, 61, 0.26), 0 6px 14px rgba(42, 31, 61, 0.14);
   }
   .theinmag-gift-reviews__minion {
     position: absolute;
-    top: -52px;
+    top: -50px;
     left: 50%;
-    width: 92px;
-    margin-left: -46px;
+    width: 88px;
+    margin-left: -44px;
   }
-  .theinmag-gift-reviews__card-stars { font-size: 16px; }
+  .theinmag-gift-reviews__card-stars { font-size: 17px; }
   .theinmag-gift-reviews__quote { margin: 0; padding: 0; border: 0; }
   .theinmag-gift-reviews__quote p {
     font-family: var(--font-body);
     font-size: 16px;
-    line-height: 1.5;
+    line-height: 1.55;
     margin: 0;
     font-style: normal;
   }
   .theinmag-gift-reviews__who {
     margin: 4px 0 0;
-    padding-top: 6px;
     font-family: var(--font-body);
     font-size: 13px;
     display: flex;
@@ -297,40 +333,41 @@
   }
   .theinmag-gift-reviews__name { font-weight: 700; }
   .theinmag-gift-reviews__context { opacity: 0.75; }
-  .theinmag-gift-reviews__arrows { display: none; }
-  .theinmag-gift-reviews__cta-row {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 14px;
-    margin: 6px 0 0;
-    padding: 0 20px;
-  }
-  .theinmag-gift-reviews__all {
-    font-family: var(--font-body);
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--color-purple-dark);
-    text-underline-offset: 4px;
-  }
+  .theinmag-gift-reviews__arrow { display: none; }
   @media (min-width: 750px) {
-    .theinmag-gift-reviews__track { --card-w: 360px; gap: 22px; }
+    /* A long review gets a wider card, not a taller one. */
+    .theinmag-gift-reviews__track { --card-w: 380px; gap: 22px; }
+    .theinmag-gift-reviews__card--s { flex-basis: 320px; }
+    .theinmag-gift-reviews__card--m { flex-basis: 400px; }
+    .theinmag-gift-reviews__card--l { flex-basis: 520px; }
     .theinmag-gift-reviews__quote p { font-size: 17px; }
   }
-  @media (min-width: 750px) and (hover: hover) {
-    .theinmag-gift-reviews__arrows { display: flex; justify-content: center; gap: 12px; margin-bottom: 8px; }
+  @media (min-width: 990px) and (hover: hover) {
+    /* Arrows sit either side of the centre card, level with it. */
     .theinmag-gift-reviews__arrow {
-      width: 44px;
-      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      top: calc(50% + 14px);
+      width: 48px;
+      height: 48px;
+      margin-top: -24px;
       border-radius: 50%;
-      border: 2px solid var(--color-purple-dark);
-      background-color: #FFFFFF;
-      color: var(--color-purple-dark);
-      font-size: 18px;
+      border: 2px solid var(--color-inky-purple-navy);
+      background-color: var(--color-cream);
+      color: var(--color-inky-purple-navy);
+      font-size: 20px;
       cursor: pointer;
+      z-index: 3;
+      box-shadow: 0 4px 0 var(--color-inky-purple-navy);
     }
+    /* At the edges of the carousel, level with the cards, so they never
+       sit on top of a review someone is reading. */
+    .theinmag-gift-reviews__arrow--prev { left: clamp(16px, 3vw, 40px); }
+    .theinmag-gift-reviews__arrow--next { right: clamp(16px, 3vw, 40px); }
     .theinmag-gift-reviews__arrow:hover,
-    .theinmag-gift-reviews__arrow:focus-visible { background-color: var(--color-purple-dark); color: #FFFFFF; outline: none; }
+    .theinmag-gift-reviews__arrow:focus-visible { background-color: var(--color-yellow); outline: none; translate: 0 2px; box-shadow: 0 2px 0 var(--color-inky-purple-navy); }
   }
   @media (prefers-reduced-motion: reduce) {
     .theinmag-gift-reviews__card { transition: none; }
@@ -344,16 +381,13 @@
   "tag": "section",
   "class": "theinmag-gift-reviews-section",
   "settings": [
-    { "type": "select", "id": "surface", "label": "Background", "default": "cream", "options": [{ "value": "cream", "label": "Cream" }, { "value": "lavender", "label": "Lavender" }, { "value": "mint", "label": "Mint" }] },
-    { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
     { "type": "text", "id": "heading", "label": "Heading", "default": "What gift-givers say" },
+    { "type": "text", "id": "emphasis", "label": "Words to put the swipe behind", "default": "gift-givers" },
     { "type": "checkbox", "id": "show_aggregate", "label": "Show the live rating and count", "default": true },
+    { "type": "text", "id": "all_label", "label": "Read all reviews link label", "default": "Read every review" },
     { "type": "range", "id": "interval", "label": "Seconds on each review", "min": 3, "max": 9, "step": 0.5, "default": 4.5, "unit": "s" },
-    { "type": "text", "id": "cta_label", "label": "Button label" },
-    { "type": "text", "id": "cta_link", "label": "Button link", "default": "#gift-chooser" },
-    { "type": "text", "id": "all_label", "label": "Read all reviews link label" },
-    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 4, "default": 48, "unit": "px" },
-    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 4, "default": 48, "unit": "px" }
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 4, "default": 56, "unit": "px" },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 4, "default": 56, "unit": "px" }
   ],
   "blocks": [
     {

@@ -1,71 +1,82 @@
 {%- comment -%}
   theinmag-gift-hero
-  Full-bleed video hero for /pages/gifts (built 2026-11-26, Ryan's brief:
-  lead with video like a gift guide should, one button that drops to the
-  chooser). Two silent loops cut from Lauren's footage (families signed
-  releases, cleared for promo and ads): a portrait montage for phones
-  and a three-panel wide cut for desktop, so nothing is ever stretched.
+  Hero for /pages/gifts. Rebuilt 27 Nov 2026 in the house language after
+  Ryan's review ("the three split screen looks terrible", "eyebrow,
+  heading, subheading, all centred is not our vibe").
 
-  Only ONE video downloads: the <video> has no src in markup; the inline
-  script picks phone or desktop by viewport and sets it. The poster
-  <picture> is the LCP and shows straight away. Reduced-motion visitors
-  keep the poster and never load a video.
+  Archetypes: 6.12 video showcase on desktop (copy LEFT, one portrait
+  video RIGHT in the Meet Tam polaroid frame, a kid character peeking
+  from behind it), and the story-first hero on phones (the same video
+  full-bleed, white copy on a scrim, pinned bottom-left). One portrait
+  video serves both: the source footage is portrait, and a landscape
+  crop of portrait footage is an anti-pattern.
 
-  White text on a dark scrim over photography (never a coloured pill).
-  Yellow stamp is the only CTA. Rating line reads the LIVE Judge.me
-  count, hidden under 20 reviews so it can never look thin.
+  The video has no src in markup. The script sets it once (never for
+  reduced-motion visitors), so the poster is the LCP and shows at once.
+  Left-aligned copy, a painted swipe behind the key words, one yellow
+  stamp. The rating line reads the LIVE Judge.me count.
 
-  Videos and posters live in Shopify Files (large media never in /assets/).
+  This file also carries the two shared gift-page pieces every gift
+  section uses: .theinmag-gift-head (left-aligned section opener) and
+  .theinmag-gift-swipe (the painted swipe behind a key phrase). Section
+  stylesheets compile into one sheet, so they are defined once, here.
 {%- endcomment -%}
+
+{% render 'theinmag-character-pool' %}
 
 {%- liquid
   assign grid = shop.metafields.judgeme.reviews_grid.value
   assign jm_count = grid.number_of_reviews | default: 0 | plus: 0
   assign jm_rating = grid.average_rating | default: 0 | plus: 0
   assign anchor = section.settings.cta_anchor | default: '#gift-chooser'
+  assign headline = section.settings.headline | newline_to_br
+  assign em = section.settings.emphasis | strip
+  if em != blank
+    assign em_html = '<span class="theinmag-gift-swipe">' | append: em | append: '</span>'
+    assign headline = headline | replace: em, em_html
+  endif
 -%}
 
 <section class="theinmag-gift-hero" data-theinmag-gift-hero aria-labelledby="theinmag-gift-hero-heading">
-  <div class="theinmag-gift-hero__media" aria-hidden="true">
-    <picture>
-      <source media="(min-width: 750px)" srcset="{{ section.settings.poster_desktop_url }}">
-      <img
-        class="theinmag-gift-hero__poster"
-        src="{{ section.settings.poster_phone_url }}"
-        alt=""
-        width="720"
-        height="1280"
-        loading="eager"
-        fetchpriority="high"
-      >
-    </picture>
-    <video
-      class="theinmag-gift-hero__video"
-      muted
-      loop
-      playsinline
-      preload="none"
-      data-src-phone="{{ section.settings.video_phone_url }}"
-      data-src-desktop="{{ section.settings.video_desktop_url }}"
-    ></video>
-    <span class="theinmag-gift-hero__scrim"></span>
-  </div>
+  {% render 'theinmag-section-bg', opacity: 0.3 %}
+  <div class="theinmag-gift-hero__inner">
+    <div class="theinmag-gift-hero__media">
+      <span class="theinmag-gift-hero__character" data-theinmag-pool-character aria-hidden="true"></span>
+      <div class="theinmag-gift-hero__frame" aria-hidden="true">
+        <img
+          class="theinmag-gift-hero__poster"
+          src="{{ section.settings.poster_url }}"
+          alt=""
+          width="720"
+          height="1280"
+          loading="eager"
+          fetchpriority="high"
+        >
+        <video
+          class="theinmag-gift-hero__video"
+          muted
+          loop
+          playsinline
+          preload="none"
+          data-src="{{ section.settings.video_url }}"
+        ></video>
+        <span class="theinmag-gift-hero__scrim"></span>
+      </div>
+    </div>
 
-  <div class="theinmag-gift-hero__copy">
-    {%- if section.settings.eyebrow != blank -%}
-      <p class="theinmag-gift-hero__eyebrow">{{ section.settings.eyebrow }}</p>
-    {%- endif -%}
-    <h1 id="theinmag-gift-hero-heading" class="theinmag-gift-hero__heading">{{ section.settings.headline | newline_to_br }}</h1>
-    {%- if section.settings.subhead != blank -%}
-      <p class="theinmag-gift-hero__subhead">{{ section.settings.subhead }}</p>
-    {%- endif -%}
-    <a class="theinmag-btn theinmag-btn--primary theinmag-gift-hero__cta" href="{{ anchor }}" data-gift-cta="hero">{{ section.settings.cta_label | default: 'Choose a gift' }}</a>
-    {%- if jm_count >= 20 -%}
-      <p class="theinmag-gift-hero__rating">
-        <span class="theinmag-gift-hero__stars" aria-hidden="true">★★★★★</span>
-        <span>{{ jm_rating | round: 1 }} out of 5 from {{ jm_count }} reviews</span>
-      </p>
-    {%- endif -%}
+    <div class="theinmag-gift-hero__copy">
+      <h1 id="theinmag-gift-hero-heading" class="theinmag-gift-hero__heading">{{ headline }}</h1>
+      {%- if section.settings.subhead != blank -%}
+        <p class="theinmag-gift-hero__subhead">{{ section.settings.subhead }}</p>
+      {%- endif -%}
+      <a class="theinmag-btn theinmag-btn--primary theinmag-gift-hero__cta" href="{{ anchor }}" data-gift-cta="hero">{{ section.settings.cta_label | default: 'Choose a gift' }}</a>
+      {%- if jm_count >= 20 -%}
+        <p class="theinmag-gift-hero__rating">
+          <span class="theinmag-gift-hero__stars" aria-hidden="true">★★★★★</span>
+          <span>{{ jm_rating | round: 1 }} out of 5 from {{ jm_count }} reviews</span>
+        </p>
+      {%- endif -%}
+    </div>
   </div>
 </section>
 
@@ -76,8 +87,7 @@
     var video = root.querySelector('video');
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (video && !reduce) {
-      var wide = window.matchMedia && window.matchMedia('(min-width: 750px)').matches;
-      var src = video.getAttribute(wide ? 'data-src-desktop' : 'data-src-phone');
+      var src = video.getAttribute('data-src');
       if (src) {
         video.addEventListener('playing', function () { root.classList.add('is-playing'); }, { once: true });
         video.src = src;
@@ -99,17 +109,64 @@
 </script>
 
 {%- stylesheet -%}
+  /* ================================================================
+     Shared gift-page pieces (used by every theinmag-gift-* section)
+     ================================================================ */
+  /* The painted swipe behind a key phrase: the Meet Tam heading-shape
+     idea, drawn in CSS so it wraps any words without stretching art. */
+  .theinmag-gift-swipe {
+    position: relative;
+    display: inline-block;
+    white-space: nowrap;
+    z-index: 0;
+  }
+  .theinmag-gift-swipe::before {
+    content: '';
+    position: absolute;
+    inset: 0.06em -0.22em 0.02em;
+    background-color: var(--color-soft-pink);
+    border-radius: 4px 10px 5px 12px;
+    transform: rotate(-1.4deg);
+    z-index: -1;
+  }
+  /* Left-aligned section opener. No eyebrow, one heading, one line. */
+  .theinmag-gift-head { max-width: 760px; margin: 0 0 clamp(22px, 3vw, 36px); text-align: left; }
+  .theinmag-gift-head__title {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(30px, 5vw, 48px);
+    line-height: 1.12;
+    margin: 0;
+    color: var(--color-inky-purple-navy);
+  }
+  .theinmag-gift-head__lede {
+    font-family: var(--font-body);
+    font-size: clamp(16px, 1.8vw, 19px);
+    line-height: 1.55;
+    margin: 14px 0 0;
+    max-width: 52ch;
+    color: var(--color-inky-purple-navy);
+  }
+
+  /* ================================================================
+     Hero. Phones first: video full-bleed, copy bottom-left on a scrim.
+     ================================================================ */
   .theinmag-gift-hero {
     position: relative;
-    display: flex;
-    align-items: flex-end;
-    /* Shorter on phones (Ryan, 26 Nov): the chooser should be one thumb-flick away. */
-    min-height: min(64svh, 540px);
     overflow: hidden;
-    background-color: var(--color-inky-purple-navy);
+    background-color: var(--color-cream);
     isolation: isolate;
   }
-  .theinmag-gift-hero__media { position: absolute; inset: 0; z-index: -1; }
+  .theinmag-gift-hero__inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    min-height: min(64svh, 540px);
+  }
+  .theinmag-gift-hero__media,
+  .theinmag-gift-hero__frame { position: absolute; inset: 0; }
+  .theinmag-gift-hero__character { display: none; }
   .theinmag-gift-hero__poster,
   .theinmag-gift-hero__video {
     position: absolute;
@@ -117,7 +174,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    /* Favour the mag and the hands in the lower half of each portrait clip. */
+    /* Favour the mag and the hands in the lower half of each clip. */
     object-position: center 58%;
   }
   .theinmag-gift-hero__video { opacity: 0; transition: opacity 0.4s ease; }
@@ -125,65 +182,116 @@
   .theinmag-gift-hero__scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(42, 31, 61, 0.05) 0%, rgba(42, 31, 61, 0.18) 38%, rgba(42, 31, 61, 0.82) 100%);
+    background: linear-gradient(180deg, rgba(42, 31, 61, 0.05) 0%, rgba(42, 31, 61, 0.2) 40%, rgba(42, 31, 61, 0.84) 100%);
   }
   .theinmag-gift-hero__copy {
+    position: relative;
     width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 20px clamp(32px, 6vw, 64px);
+    padding: 0 20px clamp(28px, 6vw, 44px);
     color: #FFFFFF;
-    text-align: center;
-  }
-  .theinmag-gift-hero__eyebrow {
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 13px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    margin: 0 0 10px;
+    text-align: left;
   }
   .theinmag-gift-hero__heading {
     font-family: var(--font-heading);
     font-weight: 400;
-    font-size: clamp(36px, 10vw, 84px);
-    line-height: 1.02;
-    margin: 0 0 14px;
+    font-size: clamp(38px, 10.5vw, 64px);
+    line-height: 1.05;
+    margin: 0 0 12px;
     color: #FFFFFF;
-    text-wrap: balance;
-    text-shadow: 0 2px 18px rgba(42, 31, 61, 0.45);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.45), 0 4px 24px rgba(0, 0, 0, 0.3);
   }
+  /* On the photo the key words stay white on the scrim: no coloured
+     block over photography. The swipe appears on desktop, on cream. */
+  .theinmag-gift-hero__heading .theinmag-gift-swipe::before { display: none; }
   .theinmag-gift-hero__subhead {
     font-family: var(--font-body);
-    font-size: clamp(16px, 2.2vw, 20px);
+    font-weight: 600;
+    font-size: clamp(16px, 1.8vw, 19px);
     line-height: 1.45;
     max-width: 34ch;
-    margin: 0 auto 22px;
-    text-wrap: balance;
-    text-shadow: 0 1px 10px rgba(42, 31, 61, 0.5);
+    margin: 0 0 20px;
+    text-shadow: 0 1px 10px rgba(42, 31, 61, 0.55);
   }
-  .theinmag-gift-hero .theinmag-gift-hero__cta {
-    font-size: 18px;
-    padding: 15px 30px;
-  }
+  .theinmag-gift-hero .theinmag-gift-hero__cta { font-size: 17px; padding: 14px 28px; }
   .theinmag-gift-hero__rating {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
     gap: 8px;
     font-family: var(--font-body);
     font-size: 14px;
     font-weight: 600;
-    margin: 18px 0 0;
+    margin: 16px 0 0;
   }
   .theinmag-gift-hero__stars { color: var(--color-yellow); letter-spacing: 2px; font-size: 16px; }
-  @media (min-width: 750px) {
-    .theinmag-gift-hero { min-height: min(78vh, 760px); }
+
+  /* ================================================================
+     Desktop: copy left on cream, the video as a tilted polaroid right.
+     ================================================================ */
+  @media (min-width: 990px) {
+    .theinmag-gift-hero__inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.72fr);
+      align-items: center;
+      gap: clamp(40px, 6vw, 96px);
+      max-width: 1240px;
+      min-height: 0;
+      margin: 0 auto;
+      padding: clamp(48px, 6vw, 88px) clamp(32px, 5vw, 64px);
+    }
+    .theinmag-gift-hero__copy { order: 1; padding: 0; color: var(--color-inky-purple-navy); }
+    .theinmag-gift-hero__media {
+      order: 2;
+      position: relative;
+      inset: auto;
+      justify-self: center;
+      width: min(100%, 360px);
+    }
+    .theinmag-gift-hero__frame {
+      position: relative;
+      inset: auto;
+      aspect-ratio: 9 / 16;
+      overflow: hidden;
+      background-color: var(--color-inky-purple-navy);
+      border: 8px solid #FFFFFF;
+      border-radius: 18px;
+      transform: rotate(2deg);
+      box-shadow: 0 18px 44px rgba(42, 31, 61, 0.28), 0 6px 14px rgba(42, 31, 61, 0.18);
+      z-index: 2;
+    }
     .theinmag-gift-hero__poster,
-    .theinmag-gift-hero__video { object-position: center 35%; }
-    .theinmag-gift-hero__subhead { max-width: 44ch; }
-    .theinmag-gift-hero .theinmag-gift-hero__cta { font-size: 21px; padding: 18px 38px; }
+    .theinmag-gift-hero__video { object-position: center; }
+    .theinmag-gift-hero__scrim { display: none; }
+    /* The character peeks from behind the frame's top-left corner. */
+    .theinmag-gift-hero__character {
+      display: block;
+      position: absolute;
+      top: -64px;
+      left: -72px;
+      width: clamp(110px, 11vw, 150px);
+      z-index: 1;
+      transform: rotate(-8deg);
+    }
+    .theinmag-gift-hero__heading {
+      font-size: clamp(48px, 5.6vw, 76px);
+      color: var(--color-inky-purple-navy);
+      text-shadow: none;
+      margin-bottom: 20px;
+    }
+    .theinmag-gift-hero__heading .theinmag-gift-swipe::before { display: block; }
+    .theinmag-gift-hero__subhead {
+      font-weight: 400;
+      font-size: clamp(18px, 1.6vw, 21px);
+      line-height: 1.55;
+      max-width: 40ch;
+      text-shadow: none;
+      margin-bottom: 28px;
+    }
+    .theinmag-gift-hero .theinmag-gift-hero__cta { font-size: 20px; padding: 17px 36px; }
+    .theinmag-gift-hero__stars { color: var(--color-sandy-orange-dark); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theinmag-gift-hero__video { transition: none; }
   }
 {%- endstylesheet -%}
 
@@ -193,16 +301,14 @@
   "tag": "section",
   "class": "theinmag-gift-hero-section",
   "settings": [
-    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Gifts for creative kids" },
     { "type": "textarea", "id": "headline", "label": "Headline (the page h1)", "default": "A gift with\ntheir name on it" },
+    { "type": "text", "id": "emphasis", "label": "Words to put the swipe behind", "info": "Must appear in the headline exactly, on one line.", "default": "their name" },
     { "type": "textarea", "id": "subhead", "label": "Subhead" },
     { "type": "text", "id": "cta_label", "label": "Button label", "default": "Choose a gift" },
     { "type": "text", "id": "cta_anchor", "label": "Button jumps to", "default": "#gift-chooser" },
     { "type": "header", "content": "Media (Shopify Files URLs)" },
-    { "type": "text", "id": "video_phone_url", "label": "Phone video (portrait MP4)" },
-    { "type": "text", "id": "video_desktop_url", "label": "Desktop video (wide MP4)" },
-    { "type": "text", "id": "poster_phone_url", "label": "Phone poster image" },
-    { "type": "text", "id": "poster_desktop_url", "label": "Desktop poster image" }
+    { "type": "text", "id": "video_url", "label": "Portrait video (MP4)" },
+    { "type": "text", "id": "poster_url", "label": "Poster image (portrait)" }
   ],
   "presets": [{ "name": "Gift hero (video)" }]
 }
