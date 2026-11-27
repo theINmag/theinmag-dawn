@@ -52,7 +52,7 @@
   aria-labelledby="gift-reviews-heading-{{ sid }}"
   style="--gr-pt: {{ section.settings.padding_top }}px; --gr-pb: {{ section.settings.padding_bottom }}px;"
 >
-  <img class="theinmag-gift-reviews__dots" src="{{ 'dotsforbehindtam.png' | asset_url }}" alt="" aria-hidden="true" loading="lazy" width="1600" height="900">
+  <span class="theinmag-gift-reviews__pattern" aria-hidden="true" style="--gr-pattern: url('{{ 'membership-section-bg_1.jpg' | asset_url }}');"></span>
   <div class="theinmag-gift-reviews__inner">
     <header class="theinmag-gift-reviews__header">
       <h2 id="gift-reviews-heading-{{ sid }}" class="theinmag-gift-reviews__heading">{{ heading }}</h2>
@@ -211,19 +211,20 @@
     position: relative;
     overflow: hidden;
     padding: var(--gr-pt, 56px) 0 var(--gr-pb, 56px);
-    background-color: var(--color-wave-purple);
+    background-color: var(--color-cream);
     color: var(--color-inky-purple-navy);
     isolation: isolate;
   }
-  .theinmag-gift-reviews__dots {
+  /* The kid-drawn fish pattern (Ryan, 27 Nov), quieter than it runs
+     elsewhere so the cards stay the loudest thing here. Fixed pick, not
+     the random pool: this section's identity is the fish. */
+  .theinmag-gift-reviews__pattern {
     position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 160%;
-    max-width: none;
-    height: auto;
-    transform: translate(-50%, -50%) rotate(8deg);
-    opacity: 0.5;
+    inset: 0;
+    background-image: var(--gr-pattern);
+    background-size: cover;
+    background-position: center;
+    opacity: var(--gr-pattern-opacity, 0.2);
     z-index: -1;
     pointer-events: none;
   }
@@ -248,7 +249,7 @@
     margin: 12px 0 0;
   }
   .theinmag-gift-reviews__stars,
-  .theinmag-gift-reviews__card-stars { color: var(--color-yellow); letter-spacing: 2px; text-shadow: 0 1px 0 var(--color-yellow-shadow); }
+  .theinmag-gift-reviews__card-stars { color: var(--color-sandy-orange-dark); letter-spacing: 2px; }
   .theinmag-gift-reviews__all { color: var(--color-inky-purple-navy); font-weight: 600; text-underline-offset: 4px; }
 
   .theinmag-gift-reviews__viewport { position: relative; }
@@ -260,9 +261,9 @@
     width: min(560px, 110vw);
     aspect-ratio: 1.5;
     transform: translate(-50%, -50%);
-    background: radial-gradient(closest-side, #FFFFFF 0%, var(--color-lavender) 42%, transparent 74%);
+    background: radial-gradient(closest-side, var(--color-wave-peach) 0%, var(--color-peach) 40%, transparent 74%);
     opacity: 0.9;
-    filter: blur(26px);
+    filter: blur(28px);
     pointer-events: none;
   }
   .theinmag-gift-reviews__track {
@@ -286,9 +287,10 @@
     position: relative;
     flex: 0 0 var(--card-w);
     scroll-snap-align: center;
-    background-color: var(--color-cream);
-    box-shadow: 0 2px 10px rgba(42, 31, 61, 0.12);
-    padding: 44px 24px 22px;
+    background-color: #FFFFFF;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-card);
+    padding: 46px 24px 22px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -305,7 +307,7 @@
     transform: scale(1);
     opacity: 1;
     filter: none;
-    box-shadow: 0 18px 44px rgba(42, 31, 61, 0.26), 0 6px 14px rgba(42, 31, 61, 0.14);
+    box-shadow: 0 14px 40px rgba(217, 120, 58, 0.3), var(--shadow-card);
   }
   .theinmag-gift-reviews__minion {
     position: absolute;
@@ -355,7 +357,7 @@
       margin-top: -24px;
       border-radius: 50%;
       border: 2px solid var(--color-inky-purple-navy);
-      background-color: var(--color-cream);
+      background-color: #FFFFFF;
       color: var(--color-inky-purple-navy);
       font-size: 20px;
       cursor: pointer;
