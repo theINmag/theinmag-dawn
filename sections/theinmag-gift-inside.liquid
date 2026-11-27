@@ -38,6 +38,9 @@
       {%- if section.settings.intro != blank -%}
         <p class="theinmag-gift-head__lede">{{ section.settings.intro }}</p>
       {%- endif -%}
+      {%- if section.settings.cta_label != blank -%}
+        <a class="theinmag-btn theinmag-btn--primary theinmag-gift-inside__cta" href="{{ section.settings.cta_link }}" data-gift-cta="inside">{{ section.settings.cta_label }}</a>
+      {%- endif -%}
     </header>
 
     <ul class="theinmag-gift-inside__cards" role="list" tabindex="0" aria-label="What is inside theINmag. Swipe to see more.">
@@ -57,16 +60,6 @@
       {%- endfor -%}
     </ul>
 
-    {%- if section.settings.closing != blank or section.settings.cta_label != blank -%}
-      <div class="theinmag-gift-inside__close">
-        {%- if section.settings.closing != blank -%}
-          <p class="theinmag-gift-inside__closing">{{ section.settings.closing }}</p>
-        {%- endif -%}
-        {%- if section.settings.cta_label != blank -%}
-          <a class="theinmag-btn theinmag-btn--primary" href="{{ section.settings.cta_link }}" data-gift-cta="inside">{{ section.settings.cta_label }}</a>
-        {%- endif -%}
-      </div>
-    {%- endif -%}
   </div>
 </section>
 
@@ -171,6 +164,7 @@
     line-height: 1.5;
     margin: 0;
   }
+  .theinmag-gift-inside__cta { margin-top: 18px; }
   .theinmag-gift-inside__close {
     display: flex;
     flex-direction: column;
@@ -210,7 +204,6 @@
     { "type": "text", "id": "heading_emphasis", "label": "Words to put the swipe behind" },
     { "type": "text", "id": "strapline", "label": "Strapline (the words printed on the cover)" },
     { "type": "textarea", "id": "intro", "label": "Intro" },
-    { "type": "textarea", "id": "closing", "label": "Closing line" },
     { "type": "text", "id": "cta_label", "label": "Button label" },
     { "type": "text", "id": "cta_link", "label": "Button link", "default": "#gift-chooser" },
     { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 4, "default": 64, "unit": "px" },

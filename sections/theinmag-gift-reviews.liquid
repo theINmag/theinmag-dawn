@@ -152,6 +152,15 @@
         ticking = false;
         active = nearest();
         for (var i = 0; i < cards.length; i++) cards[i].classList.toggle('is-active', i === active);
+        fit();
+      }
+      /* The scroller is as tall as the card in focus (plus the room the
+         mINion needs), so a short review never leaves a gap under it
+         because a longer one is waiting off to the side. */
+      function fit() {
+        var c = cards[active]; if (!c) return;
+        var cs = window.getComputedStyle(track);
+        track.style.height = Math.ceil(c.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) + 'px';
       }
       function recentre() {
         /* Scroll has settled: if we are in a copy, hop to the same card
@@ -277,9 +286,11 @@
     align-items: flex-start;
     gap: 14px;
     overflow-x: auto;
+    overflow-y: hidden;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    transition: height 0.35s ease;
   }
   .theinmag-gift-reviews__track::-webkit-scrollbar { display: none; }
   .theinmag-gift-reviews__track:focus-visible { outline: 2px solid var(--color-inky-purple-navy); outline-offset: -4px; }
@@ -372,6 +383,7 @@
     .theinmag-gift-reviews__arrow:focus-visible { background-color: var(--color-yellow); outline: none; translate: 0 2px; box-shadow: 0 2px 0 var(--color-inky-purple-navy); }
   }
   @media (prefers-reduced-motion: reduce) {
+    .theinmag-gift-reviews__track { transition: none; }
     .theinmag-gift-reviews__card { transition: none; }
     .theinmag-gift-reviews.is-ready .theinmag-gift-reviews__card { filter: none; }
   }
