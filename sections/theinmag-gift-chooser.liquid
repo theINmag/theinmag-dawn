@@ -256,22 +256,43 @@
         -%}
             <li>
               <a class="theinmag-gift-chooser__tile theinmag-gift-chooser__tile--{{ plan_key }}{% if is_pick %} is-pick{% endif %}" href="{{ plan_href }}" data-gift-cta="plan_{{ plan_key }}">
+                {%- liquid
+                  case plan_key
+                    when 'rolling'
+                      assign plan_photo = section.settings.rolling_image_url
+                      assign plan_pts = section.settings.rolling_points
+                    when 'four'
+                      assign plan_photo = section.settings.four_image_url
+                      assign plan_pts = section.settings.four_points
+                    when 'eight'
+                      assign plan_photo = section.settings.eight_image_url
+                      assign plan_pts = section.settings.eight_points
+                  endcase
+                  assign plan_pts = plan_pts | replace: '[save]', plan_save | newline_to_br | split: '<br />'
+                -%}
                 <span class="theinmag-gift-chooser__disc">
-                  <span class="theinmag-gift-chooser__fan" style="--n: {{ plan_count }};" aria-hidden="true">
-                    {%- for i in (0..fan_last) -%}
-                      {%- assign ci = fan_last | minus: i -%}
-                      {%- if fan_covers[ci] != blank -%}
-                        <img src="{{ fan_covers[ci] }}" alt="" width="360" height="470" loading="eager" decoding="async" style="--i: {{ i }};">
-                      {%- endif -%}
-                    {%- endfor -%}
-                  </span>
+                  {%- if plan_photo != blank -%}
+                    {%- comment -%} A real photo of the mags (Ryan, 27 Nov). Falls back to the live cover fan if the URL is ever cleared. {%- endcomment -%}
+                    <img class="theinmag-gift-chooser__disc-photo" src="{{ plan_photo }}" alt="" width="600" height="600" loading="eager" decoding="async">
+                  {%- else -%}
+                    <span class="theinmag-gift-chooser__fan" style="--n: {{ plan_count }};" aria-hidden="true">
+                      {%- for i in (0..fan_last) -%}
+                        {%- assign ci = fan_last | minus: i -%}
+                        {%- if fan_covers[ci] != blank -%}
+                          <img src="{{ fan_covers[ci] }}" alt="" width="360" height="470" loading="eager" decoding="async" style="--i: {{ i }};">
+                        {%- endif -%}
+                      {%- endfor -%}
+                    </span>
+                  {%- endif -%}
                 </span>
                 <span class="theinmag-gift-chooser__price-chip">{{ plan_price }}</span>
-                <span class="theinmag-gift-chooser__tile-name">{{ plan_title }}</span>
-                <span class="theinmag-gift-chooser__tile-line">{{ plan_fine }}</span>
-                {%- if is_pick and section.settings.pick_label != blank -%}
-                  <span class="theinmag-gift-chooser__tile-pick">{{ section.settings.pick_label }}</span>
-                {%- endif -%}
+                <span class="theinmag-gift-chooser__tile-name">{{ plan_title }}{% if is_pick and section.settings.pick_label != blank %} <span class="theinmag-gift-chooser__tile-pick">{{ section.settings.pick_label }}</span>{% endif %}</span>
+                <ul class="theinmag-gift-chooser__tile-points">
+                  {%- for point in plan_pts -%}
+                    {%- assign pt = point | strip -%}
+                    {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
+                  {%- endfor -%}
+                </ul>
               </a>
             </li>
           {%- endfor -%}
@@ -293,7 +314,12 @@
                 </span>
                 <span class="theinmag-gift-chooser__price-chip">{{ current_price }}</span>
                 <span class="theinmag-gift-chooser__tile-name">{{ current_label }} in print</span>
-                <span class="theinmag-gift-chooser__tile-line">{{ section.settings.single_note | default: 'Something to wrap' }}</span>
+                <ul class="theinmag-gift-chooser__tile-points">
+                  {%- for point in single_points -%}
+                    {%- assign pt = point | strip -%}
+                    {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
+                  {%- endfor -%}
+                </ul>
               </a>
             </li>
           </ul>
@@ -313,7 +339,12 @@
                 </span>
                 <span class="theinmag-gift-chooser__price-chip">{{ stack_price }}</span>
                 <span class="theinmag-gift-chooser__tile-name">{{ section.settings.stack_title }}</span>
-                <span class="theinmag-gift-chooser__tile-line">{{ section.settings.stack_note | default: 'Emailed in minutes' }}</span>
+                <ul class="theinmag-gift-chooser__tile-points">
+                  {%- for point in stack_points -%}
+                    {%- assign pt = point | strip -%}
+                    {%- if pt != blank -%}<li>{{ pt }}</li>{%- endif -%}
+                  {%- endfor -%}
+                </ul>
               </a>
             </li>
           </ul>
@@ -529,7 +560,7 @@
     transform-origin: 50% 125%;
     transform: translateX(-50%) rotate(calc((var(--i) - (var(--n) - 1) / 2) * (56deg / var(--n) + 4deg)));
   }
-  .theinmag-gift-chooser__fan[style*="--n: 1;"] img { transform: translateX(-50%) rotate(-6deg); width: 52%; bottom: 12%; }
+  .theinmag-gift-chooser__fan[style*="--n: 1;"] img { transform: translateX(-50%) rotate(-6deg); width: 62%; bottom: 7%; }
   /* Price sits on the rim of the disc, like a sticker. */
   .theinmag-gift-chooser__price-chip {
     position: relative;
@@ -552,16 +583,34 @@
     font-size: 15px;
     line-height: 1.2;
   }
-  .theinmag-gift-chooser__tile-line {
-    margin-top: 2px;
+  /* Two dot points per option. Left-aligned under the centred name so
+     the dots line up and the sentences read cleanly. */
+  .theinmag-gift-chooser__tile-points {
+    list-style: none;
+    margin: 5px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: left;
     font-family: var(--font-body);
     font-size: 12px;
-    line-height: 1.35;
-    opacity: 0.85;
-    max-width: 16ch;
+    line-height: 1.3;
+    color: var(--color-inky-purple-navy);
+  }
+  .theinmag-gift-chooser__tile-points li { position: relative; padding-left: 10px; }
+  .theinmag-gift-chooser__tile-points li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.5em;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background-color: var(--color-sandy-orange-dark);
   }
   .theinmag-gift-chooser__tile-pick {
-    margin-top: 5px;
+    display: block;
     font-family: var(--font-body);
     font-weight: 700;
     font-size: 10px;
@@ -590,7 +639,8 @@
     .theinmag-gift-chooser__group-title { font-size: 13px; margin-bottom: 18px; }
     .theinmag-gift-chooser__price-chip { font-size: 16px; padding: 5px 14px; margin-top: -18px; }
     .theinmag-gift-chooser__tile-name { font-size: 18px; margin-top: 10px; }
-    .theinmag-gift-chooser__tile-line { font-size: 14px; }
+    .theinmag-gift-chooser__tile-points { font-size: 14px; gap: 4px; margin-top: 8px; }
+    .theinmag-gift-chooser__tile-points li { padding-left: 13px; }
     .theinmag-gift-chooser__tile-pick { font-size: 11px; }
     .theinmag-gift-chooser__trust { font-size: 14px; margin-top: 26px; }
   }
@@ -872,6 +922,10 @@
     { "type": "text", "id": "lead_cta", "label": "Button label", "default": "Give a Membership" },
     { "type": "text", "id": "memberships_heading", "label": "Memberships row heading", "default": "Choose from our three Memberships" },
     { "type": "text", "id": "rolling_tag", "label": "Rolling tile tag", "default": "Pay as you go" },
+    { "type": "textarea", "id": "rolling_points", "label": "Rolling dot points (one per line)" },
+    { "type": "text", "id": "rolling_image_url", "label": "Rolling photo URL (Shopify Files)" },
+    { "type": "text", "id": "four_image_url", "label": "4-issue photo URL (Shopify Files)" },
+    { "type": "text", "id": "eight_image_url", "label": "8-issue photo URL (Shopify Files)", "info": "Dot points may use [save] for the live saving. Digital Stack points may use [count] for the live issue count." },
     { "type": "select", "id": "featured_plan", "label": "Which Membership is our pick", "default": "four", "options": [{ "value": "rolling", "label": "Rolling" }, { "value": "four", "label": "4 issues" }, { "value": "eight", "label": "8 issues" }] },
     { "type": "text", "id": "pick_label", "label": "Label on our pick", "default": "Our pick for a gift" },
     { "type": "text", "id": "rolling_fine", "label": "Rolling small print", "default": "Keeps going until you stop it. Stop any time." },
