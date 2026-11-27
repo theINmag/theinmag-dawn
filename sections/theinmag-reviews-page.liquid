@@ -127,7 +127,7 @@
 
             <p class="theinmag-reviews-page__card-meta">
               {%- if r.reviewer_name != blank -%}
-                <span class="theinmag-reviews-page__card-name">{{ r.reviewer_name | escape }}</span>
+                <span class="theinmag-reviews-page__card-name">{{ r.reviewer_name | replace: 'Daisyodgers', 'Daisy' | escape }}</span>
               {%- endif -%}
               {%- if r.created_at != blank -%}
                 <span class="theinmag-reviews-page__card-date" aria-hidden="true"> · {{ r.created_at | date: "%b %Y" }}</span>
@@ -136,11 +136,185 @@
           </article>
         {%- endfor -%}
       </div>
+      {%- if jm_count > reviews.size -%}
+        <div class="theinmag-reviews-page__more" data-reviews-more hidden>
+          <p class="theinmag-reviews-page__more-status" data-reviews-status aria-live="polite">Showing {{ reviews.size }} of {{ jm_count }} reviews</p>
+          <button type="button" class="theinmag-reviews-page__cta theinmag-reviews-page__more-btn" data-reviews-more-btn>Show more reviews</button>
+        </div>
+      {%- endif -%}
     {%- else -%}
       <p class="theinmag-reviews-page__empty">First reviews coming soon.</p>
     {%- endif -%}
   </div>
 </section>
+
+{%- comment -%}
+  Every review, not only the first batch (Ryan, 27 Nov 2026). The shop
+  metafield above carries about 25 reviews. The rest come from Judge.me's
+  public all-reviews feed, 25 at a time, when the visitor asks for more.
+  Cards are built with textContent only, so nothing from the feed is ever
+  run as markup. Reviews already on the page are skipped (matched on name
+  plus the start of the body). Without script the button never shows and
+  the first batch stands on its own.
+{%- endcomment -%}
+<script>
+  (function () {
+    var root = document.querySelector('[data-theinmag-reviews-page]');
+    if (!root || !window.fetch || !window.DOMParser) return;
+    var wrap = root.querySelector('[data-reviews-more]');
+    var grid = root.querySelector('.theinmag-reviews-page__grid');
+    if (!wrap || !grid) return;
+    var btn = wrap.querySelector('[data-reviews-more-btn]');
+    var status = wrap.querySelector('[data-reviews-status]');
+    var TOTAL = {{ jm_count | json }};
+    var FEED = 'https://api.judge.me/reviews/all_reviews_js_based?url={{ shop.permanent_domain }}&shop_domain={{ shop.permanent_domain }}&platform=shopify&per_page=25&review_type=all-reviews&page=';
+    /* Child privacy: a kid once typed a full name. Same guard as the homepage. */
+    var NAME_FIXES = { 'daisyodgers': 'Daisy' };
+    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var page = 0, busy = false, done = false, seen = {};
+
+    function keyOf(name, body) {
+      return ((name || '') + '|' + (body || '')).toLowerCase().replace(/[^a-z0-9|]/g, '').slice(0, 70);
+    }
+    function el(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text) n.textContent = text;
+      return n;
+    }
+    function shown() { return grid.querySelectorAll('.theinmag-reviews-page__card').length; }
+    function say(text) { status.textContent = text; }
+    function finish() {
+      done = true;
+      btn.hidden = true;
+      say('Showing all ' + shown() + ' reviews');
+    }
+
+    Array.prototype.forEach.call(grid.querySelectorAll('.theinmag-reviews-page__card'), function (card) {
+      var n = card.querySelector('.theinmag-reviews-page__card-name');
+      var b = card.querySelector('.theinmag-reviews-page__card-body');
+      seen[keyOf(n && n.textContent, b && b.textContent)] = true;
+    });
+
+    function build(rev) {
+      var nameEl = rev.querySelector('.jdgm-rev__author');
+      var name = nameEl ? nameEl.textContent.trim() : '';
+      if (NAME_FIXES[name.toLowerCase()]) name = NAME_FIXES[name.toLowerCase()];
+      var paras = [];
+      var bodyEl = rev.querySelector('.jdgm-rev__body');
+      if (bodyEl) {
+        var ps = bodyEl.querySelectorAll('p');
+        if (ps.length) {
+          Array.prototype.forEach.call(ps, function (p) { var t = p.textContent.trim(); if (t) paras.push(t); });
+        } else if (bodyEl.textContent.trim()) {
+          paras.push(bodyEl.textContent.trim());
+        }
+      }
+      var k = keyOf(name, paras.join(''));
+      if (seen[k]) return null;
+      seen[k] = true;
+
+      var card = el('article', 'theinmag-reviews-page__card');
+      var ratingEl = rev.querySelector('.jdgm-rev__rating');
+      var rating = parseInt(ratingEl && ratingEl.getAttribute('data-score'), 10);
+      if (!(rating >= 1 && rating <= 5)) rating = 5;
+      var stars = el('div', 'theinmag-reviews-page__card-stars');
+      stars.setAttribute('role', 'img');
+      stars.setAttribute('aria-label', rating + ' out of 5 stars');
+      for (var i = 1; i <= 5; i++) {
+        var st = el('span', 'theinmag-reviews-page__star');
+        st.style.setProperty('--fill', (i <= rating ? 100 : 0) + '%');
+        stars.appendChild(st);
+      }
+      card.appendChild(stars);
+
+      var pics = rev.querySelectorAll('.jdgm-rev__pics img');
+      if (pics.length) {
+        var media = el('div', 'theinmag-reviews-page__card-media');
+        Array.prototype.forEach.call(pics, function (img) {
+          var src = img.getAttribute('data-src') || img.getAttribute('src') || '';
+          if (!/^https:\/\//.test(src)) return;
+          var im = el('img', 'theinmag-reviews-page__card-photo');
+          im.src = src;
+          im.alt = 'Photo from ' + (name || 'a reader') + "'s review";
+          im.loading = 'lazy';
+          media.appendChild(im);
+        });
+        if (media.children.length) card.appendChild(media);
+      }
+
+      var titleEl = rev.querySelector('.jdgm-rev__title');
+      var title = titleEl ? titleEl.textContent.trim() : '';
+      if (title) card.appendChild(el('h2', 'theinmag-reviews-page__card-title', title));
+      if (paras.length) {
+        var body = el('p', 'theinmag-reviews-page__card-body');
+        paras.forEach(function (t, idx) {
+          if (idx) { body.appendChild(document.createElement('br')); body.appendChild(document.createElement('br')); }
+          body.appendChild(document.createTextNode(t));
+        });
+        card.appendChild(body);
+      }
+
+      var meta = el('p', 'theinmag-reviews-page__card-meta');
+      if (name) meta.appendChild(el('span', 'theinmag-reviews-page__card-name', name));
+      var tsEl = rev.querySelector('.jdgm-rev__timestamp');
+      var m = tsEl && /^(\d{4})-(\d{2})/.exec(tsEl.getAttribute('data-content') || '');
+      if (m && MONTHS[parseInt(m[2], 10) - 1]) {
+        var d = el('span', 'theinmag-reviews-page__card-date', ' · ' + MONTHS[parseInt(m[2], 10) - 1] + ' ' + m[1]);
+        d.setAttribute('aria-hidden', 'true');
+        meta.appendChild(d);
+      }
+      card.appendChild(meta);
+      return card;
+    }
+
+    /* One click adds at least one screen of new reviews: if a batch is
+       all repeats of what is already shown, fetch the next one too. */
+    function load(added, firstNew) {
+      page += 1;
+      return fetch(FEED + page)
+        .then(function (r) { if (!r.ok) throw new Error('feed ' + r.status); return r.json(); })
+        .then(function (data) {
+          var doc = new DOMParser().parseFromString(data.html || '', 'text/html');
+          var revs = doc.querySelectorAll('.jdgm-rev');
+          if (!revs.length) { finish(); return firstNew; }
+          Array.prototype.forEach.call(revs, function (rev) {
+            var card = build(rev);
+            if (!card) return;
+            grid.appendChild(card);
+            added += 1;
+            if (!firstNew) firstNew = card;
+          });
+          if (revs.length < 25) { finish(); return firstNew; }
+          if (added < 10) return load(added, firstNew);
+          say('Showing ' + shown() + ' of ' + Math.max(TOTAL, shown()) + ' reviews');
+          return firstNew;
+        });
+    }
+
+    btn.addEventListener('click', function () {
+      if (busy || done) return;
+      busy = true;
+      btn.disabled = true;
+      btn.textContent = 'Loading reviews...';
+      load(0, null)
+        .then(function (firstNew) {
+          if (firstNew) { firstNew.setAttribute('tabindex', '-1'); firstNew.focus({ preventScroll: true }); }
+        })
+        .catch(function () {
+          page -= 1;
+          say('Those reviews did not load. Please try again.');
+        })
+        .then(function () {
+          busy = false;
+          btn.disabled = false;
+          btn.textContent = 'Show more reviews';
+        });
+    });
+
+    wrap.hidden = false;
+  })();
+</script>
 
 {%- comment -%} Page JSON-LD - BreadcrumbList. {%- endcomment -%}
 {%- assign page_origin = request.origin | default: 'https://theinmag.com.au' -%}
@@ -282,6 +456,31 @@
     box-shadow: 0 6px 16px rgba(42, 31, 61, 0.18);
     outline: none;
   }
+
+  .theinmag-reviews-page__more {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: clamp(24px, 3vw, 36px);
+  }
+  .theinmag-reviews-page__more[hidden],
+  .theinmag-reviews-page__more-btn[hidden] { display: none; }
+  .theinmag-reviews-page__more-status {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-inky-purple-navy, #2A1F3D);
+  }
+  .theinmag-reviews-page__more-btn {
+    border: 0;
+    cursor: pointer;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .theinmag-reviews-page__more-btn:disabled { opacity: 0.6; cursor: default; }
+  .theinmag-reviews-page__more-btn:focus-visible { outline: 2px solid var(--color-inky-purple-navy, #2A1F3D); outline-offset: 3px; }
+  .theinmag-reviews-page__card:focus { outline: none; }
 
   .theinmag-reviews-page__empty {
     text-align: center;
