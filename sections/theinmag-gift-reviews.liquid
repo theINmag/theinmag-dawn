@@ -56,11 +56,16 @@
   <div class="theinmag-gift-reviews__inner">
     <header class="theinmag-gift-reviews__header">
       <h2 id="gift-reviews-heading-{{ sid }}" class="theinmag-gift-reviews__heading">{{ heading }}</h2>
-      {%- if section.settings.show_aggregate and jm_count >= 20 -%}
+      {%- assign show_agg = false -%}
+      {%- if section.settings.show_aggregate and jm_count >= 20 -%}{%- assign show_agg = true -%}{%- endif -%}
+      {%- if show_agg or section.settings.all_label != blank -%}
         <p class="theinmag-gift-reviews__aggregate">
-          <span class="theinmag-gift-reviews__stars" aria-hidden="true">★★★★★</span>
-          <span>{{ jm_rating | round: 1 }} out of 5 from {{ jm_count }} reviews</span>
+          {%- if show_agg -%}
+            <span class="theinmag-gift-reviews__stars" aria-hidden="true">★★★★★</span>
+            <span>{{ jm_rating | round: 1 }} out of 5 from {{ jm_count }} reviews</span>
+          {%- endif -%}
           {%- if section.settings.all_label != blank -%}
+            {%- comment -%} The link stays when the rating line is off (the hero already shows it). {%- endcomment -%}
             <a class="theinmag-gift-reviews__all" href="/pages/reviews">{{ section.settings.all_label }}</a>
           {%- endif -%}
         </p>
