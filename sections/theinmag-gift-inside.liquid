@@ -192,6 +192,29 @@
     .theinmag-gift-inside__card { max-width: none; }
     .theinmag-gift-inside__header { margin-bottom: 32px; }
   }
+  /* Desktop: heading, row and line on the left, the button on the right,
+     level with the row. The row is about 630px wide once its font stops
+     growing, so 990px leaves it clear of a ~170px button with room to
+     spare; below that the header stays stacked as on phones. */
+  @media (min-width: 990px) {
+    .theinmag-gift-inside__header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 40px;
+      max-width: none;
+    }
+    .theinmag-gift-inside__header > * { grid-column: 1; max-width: 760px; }
+    /* The button sets this row's height; centre the row text against it. */
+    .theinmag-gift-inside__header > .theinmag-gift-inside__strapline { align-self: center; }
+    .theinmag-gift-inside__header > .theinmag-gift-inside__cta {
+      grid-column: 2;
+      grid-row: 2;
+      align-self: center;
+      justify-self: end;
+      margin-top: 18px;
+      white-space: nowrap;
+    }
+  }
 {%- endstylesheet -%}
 
 {% schema %}
