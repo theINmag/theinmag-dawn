@@ -962,6 +962,35 @@
 
 <script>
   (function () {
+    /* GA4 YouTube outbound clicks (2026-11-10, Ryan: measure site to YouTube). The footer
+       renders on every page, so this one delegated listener covers the hub subscribe
+       button, the watch pages, the article video band and this footer's own YouTube
+       button. The surface is in the event NAME (KNOWLEDGE rule: names are queryable
+       the moment they arrive, params need a custom dimension): youtube_click_subscribe
+       for any sub_confirmation link, youtube_click_watch for a specific video,
+       youtube_click_channel for a channel or @handle. Guarded no-op without gtag;
+       analytics must never block the navigation. */
+    document.addEventListener('click', function (event) {
+      var a = event.target.closest && event.target.closest('a[href]');
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      if (!/(^|\/\/)(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(href)) return;
+      /* branching out is a separate channel (behind-the-mag, for-homeschoolers); never count it as ours. */
+      if (/branchingout/i.test(href)) return;
+      try {
+        if (typeof window.gtag !== 'function') return;
+        var name = 'youtube_click_channel';
+        var vid = '';
+        var m = href.match(/[?&]v=([^&#]+)/) || href.match(/youtu\.be\/([^?&#/]+)/) || href.match(/\/(?:shorts|embed)\/([^?&#/]+)/);
+        if (/sub_confirmation=1/.test(href)) name = 'youtube_click_subscribe';
+        else if (m) { name = 'youtube_click_watch'; vid = m[1]; }
+        var sec = a.closest('[id^="shopify-section-"]');
+        var surface = a.getAttribute('data-yt-surface') || (sec ? sec.id.replace(/^shopify-section-/, '').replace(/^(template|sections)--\d+__/, '') : '');
+        window.gtag('event', name, { link_url: href, video_id: vid, surface: surface, page_path: window.location.pathname });
+      } catch (err) { /* never block the click */ }
+    }, true);
+  })();
+  (function () {
     var form = document.querySelector('[data-newsletter-form]');
     if (!form) return;
 

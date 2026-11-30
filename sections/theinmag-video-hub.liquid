@@ -49,14 +49,19 @@
 <section class="theinmag-video-hub" aria-labelledby="theinmag-video-hub-h1">
   <div class="theinmag-video-hub__hero">
     <div class="theinmag-video-hub__media">
-      <img
-        class="theinmag-video-hub__image"
-        src="{{ hero_src }}"
-        width="1012" height="1800"
-        fetchpriority="high"
-        style="object-position: {{ section.settings.poster_focus | default: '50% 22%' }};"
-        alt="{{ section.settings.image_alt | escape }}"
-      >
+      <picture>
+        {%- if section.settings.image_desktop_filename != blank -%}
+          <source media="(min-width: 750px)" srcset="{{ section.settings.image_desktop_filename | asset_url }}" width="1920" height="1080">
+        {%- endif -%}
+        <img
+          class="theinmag-video-hub__image"
+          src="{{ hero_src }}"
+          width="1080" height="1350"
+          fetchpriority="high"
+          style="object-position: {{ section.settings.poster_focus | default: '50% 22%' }};"
+          alt="{{ section.settings.image_alt | escape }}"
+        >
+      </picture>
       {%- if section.settings.video_url != blank -%}
         <video
           class="theinmag-video-hub__bgvideo"
@@ -71,22 +76,18 @@
     </div>
     {%- if section.settings.video_url != blank -%}
       <button type="button" class="theinmag-video-hub__pause" data-hero-pause aria-pressed="false" hidden>
-        <span data-hero-pause-label>Pause background video</span>
+        <svg class="theinmag-video-hub__pause-icon theinmag-video-hub__pause-icon--pause" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="#FFFFFF"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="#FFFFFF"/></svg>
+        <svg class="theinmag-video-hub__pause-icon theinmag-video-hub__pause-icon--play" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="#FFFFFF"/></svg>
+        <span class="visually-hidden" data-hero-pause-label>Pause background video</span>
       </button>
     {%- endif -%}
     <div class="theinmag-video-hub__copy">
       <p class="theinmag-video-hub__eyebrow">{{ section.settings.eyebrow }}</p>
       <div class="theinmag-video-hub__titlerow">
         <h1 id="theinmag-video-hub-h1" class="theinmag-video-hub__heading">{{ h1 }}</h1>
-        {%- if section.settings.subscribe_url != blank -%}
-          <a class="theinmag-video-hub__sub" href="{{ section.settings.subscribe_url }}" target="_blank" rel="noopener">
-            <svg class="theinmag-video-hub__sub-mark" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true" focusable="false"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.7v8.6l7.4-4.3z" fill="#FFFFFF"/></svg>
-            <span>{{ section.settings.subscribe_label | default: 'Subscribe' }}</span>
-            <span class="visually-hidden"> on YouTube (opens in a new tab)</span>
-          </a>
-        {%- endif -%}
       </div>
       <p class="theinmag-video-hub__line">{{ section.settings.hero_line }}</p>
+      <div class="theinmag-video-hub__ctas">
       <nav class="theinmag-video-hub__jumps" aria-label="Jump to a series">
         {%- if section.settings.jump_1_label != blank -%}
           <a class="theinmag-btn theinmag-btn--secondary-on-image" href="{{ section.settings.jump_1_url }}">{{ section.settings.jump_1_label }}</a>
@@ -95,6 +96,14 @@
           <a class="theinmag-btn theinmag-btn--secondary-on-image" href="{{ section.settings.jump_2_url }}">{{ section.settings.jump_2_label }}</a>
         {%- endif -%}
       </nav>
+        {%- if section.settings.subscribe_url != blank -%}
+          <a class="theinmag-video-hub__sub" href="{{ section.settings.subscribe_url }}" target="_blank" rel="noopener">
+            <svg class="theinmag-video-hub__sub-mark" viewBox="0 0 28 20" width="28" height="20" aria-hidden="true" focusable="false"><rect width="28" height="20" rx="5" fill="#FF0000"/><path d="M11.2 5.7v8.6l7.4-4.3z" fill="#FFFFFF"/></svg>
+            <span>{{ section.settings.subscribe_label | default: 'Subscribe' }}</span>
+            <span class="visually-hidden"> on YouTube (opens in a new tab)</span>
+          </a>
+        {%- endif -%}
+      </div>
     </div>
   </div>
 
@@ -118,13 +127,30 @@
         </div>
         <button type="button" class="theinmag-video-hub__start-player" data-start-video="{{ sf[1] }}" aria-label="Play: {{ sf[3] | escape }}">
           <img src="https://i.ytimg.com/vi/{{ sf[1] }}/hqdefault.jpg" width="480" height="360" loading="lazy" alt="">
-          <span class="theinmag-video-hub__start-play" aria-hidden="true"><svg viewBox="0 0 68 48" width="64" height="45" focusable="false"><rect width="68" height="48" rx="12" fill="#FF0000"/><path d="M27 15v18l16-9z" fill="#FFFFFF"/></svg></span>
+          <span class="theinmag-video-hub__start-play" aria-hidden="true"><svg viewBox="0 0 68 48" width="64" height="45" focusable="false"><rect width="68" height="48" rx="12" fill="#1E1A24" fill-opacity="0.55"/><path d="M27 15v18l16-9z" fill="#FFFFFF"/></svg></span>
         </button>
       </div>
     </div>
   {%- endif -%}
 
   <div class="theinmag-video-hub__searchband">
+    {%- comment -%}
+      Random mINion beside the search (Ryan, 6 Nov 2026). Approved set only
+      (Nellie's vetted rotation); never 16 (wind-up bomb) or 53. Each PNG
+      carries the kid's credit drawn round it. Decorative: empty alt.
+    {%- endcomment -%}
+    {%- liquid
+      assign minion_urls = ''
+      assign minion_ids = section.settings.minion_ids | default: '35,37,38,10,20,47,26' | split: ','
+      for mid in minion_ids
+        assign mfile = 'character-' | append: mid | strip | append: '.png'
+        assign murl = mfile | asset_img_url: '400x'
+        assign minion_urls = minion_urls | append: murl | append: '|'
+      endfor
+    -%}
+    <span class="theinmag-video-hub__minion" aria-hidden="true" data-hub-minion="{{ minion_urls }}">
+      <img alt="" width="400" height="400" loading="lazy" hidden>
+    </span>
     <form class="theinmag-video-hub__search" role="search" onsubmit="return false;" id="videos">
       <label class="theinmag-video-hub__search-label" for="theinmag-video-search">{{ section.settings.search_label }}</label>
       <input
@@ -141,6 +167,18 @@
     </form>
   </div>
 </section>
+
+<script>
+  (function () {
+    var slot = document.querySelector('[data-hub-minion]');
+    if (!slot) return;
+    var urls = slot.getAttribute('data-hub-minion').split('|').filter(Boolean);
+    if (!urls.length) return;
+    var img = slot.querySelector('img');
+    img.src = urls[Math.floor(Math.random() * urls.length)];
+    img.hidden = false;
+  })();
+</script>
 
 <script>
   (function () {
@@ -164,6 +202,12 @@
     }
     var b = document.querySelector('[data-start-video]');
     if (b) b.addEventListener('click', function () {
+      /* GA4 youtube_play (2026-11-10): the hub's Start here video, played inline. Guarded no-op without gtag. */
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'youtube_play', { video_id: b.getAttribute('data-start-video'), surface: 'hub_start', page_path: window.location.pathname });
+        }
+      } catch (g) {}
       var f = document.createElement('iframe');
       f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(b.getAttribute('data-start-video')) + '?autoplay=1&rel=0&playsinline=1';
       f.title = b.getAttribute('aria-label').replace('Play: ', '');
@@ -415,6 +459,7 @@
     line-height: 1.05;
     margin: 0;
     color: #FFFFFF;
+    text-wrap: balance;
   }
   .theinmag-video-hub__sub {
     display: inline-flex;
@@ -443,24 +488,43 @@
     max-width: 52ch;
     margin: 0 0 22px;
   }
+  .theinmag-video-hub__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
   .theinmag-video-hub__jumps { display: flex; flex-wrap: wrap; gap: 10px; }
+  @media (max-width: 749px) {
+    .theinmag-video-hub .theinmag-video-hub__ctas { flex-direction: column; align-items: flex-start; }
+    .theinmag-video-hub .theinmag-video-hub__sub { font-size: 14px; padding: 7px 14px 7px 10px; gap: 8px; }
+    .theinmag-video-hub .theinmag-video-hub__sub-mark { width: 22px; height: 16px; }
+  }
   .theinmag-video-hub__jumps .theinmag-btn { text-shadow: none; }
   /* WCAG 2.2.2: moving background video gets a pause control. */
+  /* Pause / play: a small see-through grey round icon button (Ryan, 6 Nov), same grey as the
+     sitewide play stamps. Bottom right on desktop; top right on phones so it never sits on the buttons. */
   .theinmag-video-hub__pause {
     position: absolute;
     right: clamp(12px, 2vw, 24px);
     bottom: clamp(12px, 2vw, 24px);
     z-index: 2;
-    min-height: 44px;
-    padding: 0 16px;
-    border: 2px solid #FFFFFF;
-    border-radius: var(--radius-pill);
-    background: rgba(0, 0, 0, 0.55);
-    color: #FFFFFF;
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 50%;
+    background: rgba(30, 26, 36, 0.45);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
     cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+  .theinmag-video-hub__pause:hover { background: rgba(30, 26, 36, 0.7); }
+  .theinmag-video-hub__pause-icon { display: block; }
+  .theinmag-video-hub__pause-icon--play { display: none; }
+  .theinmag-video-hub__pause[aria-pressed="true"] .theinmag-video-hub__pause-icon--pause { display: none; }
+  .theinmag-video-hub__pause[aria-pressed="true"] .theinmag-video-hub__pause-icon--play { display: block; }
+  @media (max-width: 749px) {
+    .theinmag-video-hub .theinmag-video-hub__pause { top: 12px; bottom: auto; right: 12px; }
   }
   .theinmag-video-hub__pause[hidden] { display: none; }
   .theinmag-video-hub__pause:focus-visible { outline: 3px solid var(--color-yellow); outline-offset: 3px; }
@@ -494,6 +558,23 @@
   .theinmag-video-hub__start-play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
   .theinmag-video-hub__start-player:focus-visible { outline: 3px solid var(--color-inky-purple-navy); outline-offset: 3px; }
   @media (min-width: 990px) {
+    /* Full-bleed video hero (Ryan, 6 Nov: "the full hero experience"). The wide clip is framed so the
+       kids' heads and Ryan sit centre-right; the scrim darkens the left for the copy. */
+    .theinmag-video-hub .theinmag-video-hub__image,
+    .theinmag-video-hub .theinmag-video-hub__bgvideo { object-position: 50% 0% !important; }
+    /* top-anchored: wide screens trim the 16:9 clip top and bottom, and Ryan's face sits near the top of every shot */
+    .theinmag-video-hub .theinmag-video-hub__scrim {
+      background:
+        linear-gradient(to right, rgba(20, 14, 30, 0.82) 0%, rgba(20, 14, 30, 0.62) 38%, rgba(20, 14, 30, 0.12) 64%, rgba(20, 14, 30, 0) 80%),
+        linear-gradient(to top, rgba(20, 14, 30, 0.55) 0%, rgba(20, 14, 30, 0) 45%);
+    }
+    .theinmag-video-hub .theinmag-video-hub__copy { padding-right: 36%; }
+    /* Subscribe sits in the same row as the two series buttons (Ryan, 6 Nov): compact hero buttons, no wrap */
+    .theinmag-video-hub .theinmag-video-hub__ctas { flex-wrap: nowrap; gap: 10px; }
+    .theinmag-video-hub .theinmag-video-hub__jumps { flex-wrap: nowrap; gap: 10px; }
+    .theinmag-video-hub .theinmag-video-hub__jumps .theinmag-btn { padding: 12px 20px; font-size: 15px; white-space: nowrap; }
+    .theinmag-video-hub .theinmag-video-hub__sub { white-space: nowrap; }
+    .theinmag-video-hub .theinmag-video-hub__heading { font-size: clamp(38px, 4.2vw, 58px); text-wrap: balance; }
     .theinmag-video-hub .theinmag-video-hub__start-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 48px; }
   }
 
@@ -503,7 +584,11 @@
     margin: 0 auto;
     padding: clamp(28px, 4vw, 44px) clamp(16px, 3vw, 32px) clamp(20px, 3vw, 32px);
   }
-  .theinmag-video-hub__search { max-width: 640px; scroll-margin-top: 110px; }
+  .theinmag-video-hub__searchband { display: flex; align-items: center; gap: clamp(16px, 4vw, 48px); }
+  .theinmag-video-hub__search { flex: 1 1 auto; max-width: 640px; scroll-margin-top: 110px; }
+  .theinmag-video-hub__minion { order: 2; flex: 0 0 auto; width: clamp(58px, 11vw, 150px); }
+  /* bob comes from the sitewide mINion rule in theinmag-base.css; this only adds the lean */
+  .theinmag-video-hub__minion img { display: block; width: 100%; height: auto; transform: rotate(6deg); filter: drop-shadow(0 4px 6px rgba(60, 35, 50, 0.2)); }
   .theinmag-video-hub__search-label { display: block; font-family: var(--font-body); font-weight: 700; font-size: 17px; margin-bottom: 8px; }
   .theinmag-video-hub__search-input {
     width: 100%;
@@ -611,9 +696,11 @@
   "tag": "div",
   "class": "theinmag-video-hub-section",
   "settings": [
-    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "free for teachers, parents and homeschoolers" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "free videos for teachers, parents and homeschoolers" },
     { "type": "text", "id": "heading", "label": "H1", "default": "Plan IN tasks with us", "info": "A standalone IN is styled in the brand IN treatment." },
     { "type": "textarea", "id": "hero_line", "label": "One line under the H1" },
+    { "type": "text", "id": "minion_ids", "label": "mINions beside the search (random)", "default": "35,37,38,10,20,47,26", "info": "Comma list of character-N.png numbers. Check each NAME first; never 16 (bomb) or 53." },
+    { "type": "text", "id": "image_desktop_filename", "label": "Hero still for desktop (wide, asset filename)", "info": "16:9 still matching the desktop video's first frame. Blank = the tall still everywhere." },
     { "type": "text", "id": "image_filename", "label": "Hero poster image (asset filename)", "default": "videos-hero-ryan-whiteboard.jpg" },
     { "type": "text", "id": "poster_focus", "label": "Poster focal point (CSS object-position)", "default": "50% 22%" },
     { "type": "text", "id": "video_url", "label": "Background loop video URL (Shopify Files mp4)", "info": "Muted, looping. Blank = poster only." },

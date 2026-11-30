@@ -4,10 +4,10 @@
   the page content (below). Replaces Dawn's stock header.
 
   Layout:
-  - Desktop (>= 990px): three-zone grid.
+  - Desktop (>= 1120px): three-zone grid.
       [sticker + logo]   [nav (Shop / INfo / Gallery / Blog / Freebies)]   [cart + Send IN content]
     INfo opens a dropdown on hover/focus.
-  - Mobile (< 990px):
+  - Mobile (< 1120px):
       [sticker + logo]   [cart + hamburger]
     Hamburger opens a full slide drawer that mirrors the live mobile site:
     full logo top, stacked flat nav (INfo's sub-pages render inline as
@@ -63,6 +63,23 @@
     if block.type == 'dropdown_item' and block.settings.link != blank
       if current_path == block.settings.link
         assign info_active = true
+      endif
+    endif
+  endfor
+
+  comment
+    Resources dropdown (Ryan, 10 Nov 2026): slot 5 becomes a second dropdown
+    when any resources_item block is switched on (Freebies, Videos, Field
+    notes; Workshops wired but off until the workshops are running). With no
+    resources_item blocks on, slot 5 stays the plain link it always was.
+  endcomment
+  assign resources_count = 0
+  assign resources_active = false
+  for block in section.blocks
+    if block.type == 'resources_item' and block.settings.show
+      assign resources_count = resources_count | plus: 1
+      if block.settings.link != blank and current_path contains block.settings.link
+        assign resources_active = true
       endif
     endif
   endfor
@@ -171,11 +188,39 @@
           </a>
         </li>
 
-        <li class="theinmag-header__nav-item">
-          <a class="theinmag-header__nav-link" href="{{ section.settings.nav_5_link | default: '/pages/freebies' }}">
-            {{ section.settings.nav_5_label | default: 'Freebies' }}
-          </a>
-        </li>
+        {%- if resources_count > 0 -%}
+          <li class="theinmag-header__nav-item theinmag-header__nav-item--has-dropdown" data-dropdown>
+            <button
+              type="button"
+              class="theinmag-header__nav-link theinmag-header__dropdown-trigger"
+              aria-haspopup="true"
+              aria-expanded="false"
+              data-dropdown-trigger
+            >
+              {{ section.settings.nav_5_label | default: 'Resources' }}
+              <svg class="theinmag-header__caret" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                <path d="M7 10l5 5 5-5z"></path>
+              </svg>
+            </button>
+            <div class="theinmag-header__dropdown" data-dropdown-panel>
+              <ul class="theinmag-header__dropdown-list" role="list">
+                {%- for block in section.blocks -%}
+                  {%- if block.type == 'resources_item' and block.settings.show -%}
+                    <li {{ block.shopify_attributes }}>
+                      <a class="theinmag-header__dropdown-link" href="{{ block.settings.link | default: '#' }}">{{ block.settings.label }}</a>
+                    </li>
+                  {%- endif -%}
+                {%- endfor -%}
+              </ul>
+            </div>
+          </li>
+        {%- else -%}
+          <li class="theinmag-header__nav-item">
+            <a class="theinmag-header__nav-link" href="{{ section.settings.nav_5_link | default: '/pages/freebies' }}">
+              {{ section.settings.nav_5_label | default: 'Freebies' }}
+            </a>
+          </li>
+        {%- endif -%}
 
       </ul>
     </nav>
@@ -355,11 +400,44 @@
           </a>
         </li>
 
-        <li>
-          <a class="theinmag-drawer__link{% if current_path == nav_5_link %} is-current{% endif %}" href="{{ nav_5_link }}"{% if current_path == nav_5_link %} aria-current="page"{% endif %}>
-            {{ section.settings.nav_5_label | default: 'Freebies' }}
-          </a>
-        </li>
+        {%- if resources_count > 0 -%}
+          <li class="theinmag-drawer__group{% if resources_active %} is-open{% endif %}" data-drawer-accordion>
+            <button
+              type="button"
+              class="theinmag-drawer__group-toggle"
+              aria-expanded="{% if resources_active %}true{% else %}false{% endif %}"
+              aria-controls="theinmag-drawer-resources"
+              data-accordion-toggle
+            >
+              {{ section.settings.nav_5_label | default: 'Resources' }}
+              <svg class="theinmag-drawer__group-caret" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                <path d="M7 10l5 5 5-5z"></path>
+              </svg>
+            </button>
+            <div class="theinmag-drawer__subwrap" id="theinmag-drawer-resources" data-accordion-panel>
+              <ul class="theinmag-drawer__sublist" role="list" aria-label="{{ section.settings.nav_5_label | default: 'Resources' }} pages">
+                {%- for block in section.blocks -%}
+                  {%- if block.type == 'resources_item' and block.settings.show -%}
+                    {%- assign res_link = block.settings.link | default: '#' -%}
+                    {%- assign res_current = false -%}
+                    {%- if res_link != '#' and current_path contains res_link -%}{%- assign res_current = true -%}{%- endif -%}
+                    <li {{ block.shopify_attributes }}>
+                      <a class="theinmag-drawer__sublink{% if res_current %} is-current{% endif %}" href="{{ res_link }}"{% if res_current %} aria-current="page"{% endif %}>
+                        {{ block.settings.label }}
+                      </a>
+                    </li>
+                  {%- endif -%}
+                {%- endfor -%}
+              </ul>
+            </div>
+          </li>
+        {%- else -%}
+          <li>
+            <a class="theinmag-drawer__link{% if current_path == nav_5_link %} is-current{% endif %}" href="{{ nav_5_link }}"{% if current_path == nav_5_link %} aria-current="page"{% endif %}>
+              {{ section.settings.nav_5_label | default: 'Freebies' }}
+            </a>
+          </li>
+        {%- endif -%}
 
       </ul>
     </nav>
@@ -471,7 +549,7 @@
     max-width: 1440px;
     margin: 0 auto;
     /* Anchor for the absolutely-centred wordmark on mobile. Below
-       990px the wordmark sits centred over the row regardless of the
+       1120px the wordmark sits centred over the row regardless of the
        sticker (left) and cart + hamburger (right) widths. Reverts to
        in-flow positioning at desktop where the nav reappears. */
     position: relative;
@@ -484,7 +562,7 @@
     }
   }
 
-  @media (min-width: 990px) {
+  @media (min-width: 1120px) {
     .theinmag-header__inner {
       gap: var(--space-lg);
     }
@@ -532,7 +610,7 @@
     .theinmag-header__sticker { width: 150px; }
   }
 
-  @media (min-width: 990px) {
+  @media (min-width: 1120px) {
     .theinmag-header__sticker { width: 180px; }
   }
 
@@ -567,7 +645,7 @@
     z-index: 1;
   }
 
-  @media (min-width: 990px) {
+  @media (min-width: 1120px) {
     .theinmag-header__logo-link {
       position: static;
       transform: none;
@@ -584,7 +662,7 @@
     .theinmag-header__logo { width: 150px; }
   }
 
-  @media (min-width: 990px) {
+  @media (min-width: 1120px) {
     .theinmag-header__logo { width: 180px; }
   }
 
@@ -599,7 +677,7 @@
     display: none;
   }
 
-  @media (min-width: 990px) {
+  @media (min-width: 1120px) {
     .theinmag-header__nav {
       display: block;
       margin-right: auto;
@@ -762,7 +840,7 @@
     outline: none;
   }
 
-  @media (min-width: 990px) {
+  @media (min-width: 1120px) {
     .theinmag-header__shop-link {
       display: inline-flex;
       align-items: center;
@@ -794,7 +872,7 @@
     margin-left: auto;
   }
 
-  @media (min-width: 990px) {
+  @media (min-width: 1120px) {
     .theinmag-header__cart {
       margin-left: 0;
     }
@@ -848,7 +926,7 @@
     display: none;
   }
 
-  @media (min-width: 990px) {
+  @media (min-width: 1120px) {
     .theinmag-btn.theinmag-header__cta {
       display: inline-flex;
       /* Padding trimmed to offset the larger Post text so the stamp
@@ -866,7 +944,7 @@
     vertical-align: -0.03em;
   }
 
-  /* Hamburger - visible below 990px. Less rounded (rectangle with
+  /* Hamburger - visible below 1120px. Less rounded (rectangle with
      soft corners), tighter shadow than v1. The button keeps a 44px
      touch-target via padding around a smaller icon. */
   .theinmag-header__hamburger {
@@ -901,7 +979,7 @@
     height: 20px;
   }
 
-  @media (min-width: 990px) {
+  @media (min-width: 1120px) {
     .theinmag-header__hamburger {
       display: none;
     }
@@ -1285,11 +1363,20 @@
        CSS handles hover/focus-within natively. JS adds: aria-expanded
        toggle for screen readers, click-toggle for touch users on
        desktop, Escape to close, click outside to close. */
-    var dropdown = header.querySelector('[data-dropdown]');
-    var dropdownTrigger = header.querySelector('[data-dropdown-trigger]');
-
-    if (dropdown && dropdownTrigger) {
+    /* Since 10 Nov 2026 there can be two dropdowns (INfo and Resources), so bind each one;
+       opening one closes the other. */
+    var dropdowns = Array.prototype.slice.call(header.querySelectorAll('[data-dropdown]'));
+    dropdowns.forEach(function (dropdown) {
+      var dropdownTrigger = dropdown.querySelector('[data-dropdown-trigger]');
+      if (!dropdownTrigger) return;
       var openDropdown = function () {
+        dropdowns.forEach(function (other) {
+          if (other !== dropdown) {
+            other.classList.remove('is-open');
+            var t = other.querySelector('[data-dropdown-trigger]');
+            if (t) t.setAttribute('aria-expanded', 'false');
+          }
+        });
         dropdown.classList.add('is-open');
         dropdownTrigger.setAttribute('aria-expanded', 'true');
       };
@@ -1324,7 +1411,7 @@
       document.addEventListener('click', function (e) {
         if (!dropdown.contains(e.target)) closeDropdown();
       });
-    }
+    });
 
     /* ----- Mobile drawer - open/close, focus trap, body scroll lock ----- */
     var drawer = document.querySelector('[data-drawer]');
@@ -1403,17 +1490,19 @@
          Height is animated to the sub-list's exact pixel height, then
          set to auto so it self-corrects if items change. The .is-open
          class also drives the caret rotation in CSS. */
-      var accordion = drawer.querySelector('[data-drawer-accordion]');
-      var accToggle = drawer.querySelector('[data-accordion-toggle]');
-      var accPanel = accordion ? accordion.querySelector('[data-accordion-panel]') : null;
+      /* Since 10 Nov 2026 the drawer has two groups (INfo and Resources), so bind every one.
+         The old single querySelector left Resources with no handler, so it never opened on a phone. */
+      Array.prototype.forEach.call(drawer.querySelectorAll('[data-drawer-accordion]'), function (accordion) {
+      var accToggle = accordion.querySelector('[data-accordion-toggle]');
+      var accPanel = accordion.querySelector('[data-accordion-panel]');
 
       if (accordion && accToggle && accPanel) {
-        /* Server-rendered open (visitor is on an INfo sub-page). */
+        /* Server-rendered open (visitor is on one of the group's sub-pages). */
         if (accordion.classList.contains('is-open')) {
           accPanel.style.height = 'auto';
         }
 
-        accToggle.addEventListener('click', function () {
+        accToggle.addEventListener('click', function (e) {
           if (accordion.classList.contains('is-open')) {
             /* Collapse: pin the current height, reflow, then animate to 0. */
             accPanel.style.height = accPanel.scrollHeight + 'px';
@@ -1439,6 +1528,7 @@
           if (e.detail > 0) accToggle.blur();
         });
       }
+      });
 
       /* ----- Swipe-right to close (touch) -----
          Drag the panel rightward; past ~70px on release it slides out,
@@ -1547,7 +1637,7 @@
     },
     {
       "type": "paragraph",
-      "content": "Five fixed nav slots. Item 2 (INfo by default) is the dropdown - manage its sub-items via the section blocks below."
+      "content": "Five fixed nav slots. Item 2 (INfo) is a dropdown fed by the INfo blocks. Item 5 becomes a Resources dropdown when any Resources block is switched on; with none on it is a plain link."
     },
     {
       "type": "text",
@@ -1591,13 +1681,13 @@
     {
       "type": "text",
       "id": "nav_5_label",
-      "label": "Item 5 label",
+      "label": "Item 5 label (Resources dropdown when its blocks are on)",
       "default": "Freebies"
     },
     {
       "type": "url",
       "id": "nav_5_link",
-      "label": "Item 5 link"
+      "label": "Item 5 link (used only when no Resources block is on)"
     },
     {
       "type": "header",
@@ -1635,6 +1725,30 @@
           "type": "url",
           "id": "link",
           "label": "Link"
+        }
+      ]
+    },
+    {
+      "type": "resources_item",
+      "name": "Resources dropdown item",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label",
+          "default": "Videos"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link"
+        },
+        {
+          "type": "checkbox",
+          "id": "show",
+          "label": "Show in the menu",
+          "default": true,
+          "info": "Untick to keep an item wired but hidden (Workshops until they are running)."
         }
       ]
     }

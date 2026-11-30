@@ -447,6 +447,70 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+/* ---------- Add-on card, look B (peach sticker) ----------
+   Same button, same three non-colour state cues. Peach field with inky
+   text (peach's own pair-dark fails contrast at this size), the cover a
+   touch bigger and tipped like a mag dropped on the table, the title in
+   Post, and the Add control as a yellow stamp (yellow stays a stamp, never
+   a field). Chosen with sp_addon_look in the snippet; ?addonlook=b previews. */
+.theinmag-start-picker__addon--b {
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  gap: 10px;
+  background: var(--color-peach);
+  border: 2px solid transparent;
+  padding: 10px 10px 10px 12px;
+  overflow: visible;
+}
+.theinmag-start-picker__addon--b:hover,
+.theinmag-start-picker__addon--b:focus-visible { border-color: var(--color-inky-purple-navy); }
+.theinmag-start-picker__addon--b[aria-pressed='true'] {
+  background: var(--color-peach);
+  border-color: var(--color-inky-purple-navy);
+}
+.theinmag-start-picker__addon--b .theinmag-start-picker__addon-cover {
+  width: 54px;
+  border-radius: 6px;
+  transform: rotate(-4deg);
+  box-shadow: 0 6px 14px rgba(42, 31, 61, 0.22);
+  background: var(--color-cream);
+}
+.theinmag-start-picker__addon--b .theinmag-start-picker__addon-title {
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+.theinmag-start-picker__addon--b .theinmag-start-picker__addon-body { opacity: 1; }
+.theinmag-start-picker__addon--b .theinmag-start-picker__addon-check {
+  flex-direction: row;
+  gap: 6px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 11px 0 9px;
+  border-radius: 999px;
+  background: var(--color-yellow);
+  box-shadow: 0 3px 0 var(--color-yellow-shadow);
+  color: var(--color-inky-purple-navy);
+}
+.theinmag-start-picker__addon--b .theinmag-start-picker__addon-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border-color: var(--color-inky-purple-navy);
+  background: var(--color-cream);
+}
+.theinmag-start-picker__addon--b .theinmag-start-picker__addon-box::after { left: 5px; top: 1px; border-color: var(--color-cream); }
+.theinmag-start-picker__addon--b[aria-pressed='true'] .theinmag-start-picker__addon-box { background: var(--color-inky-purple-navy); }
+.theinmag-start-picker__addon--b .theinmag-start-picker__addon-word { font-size: 12px; }
+@media (max-width: 359px) {
+  .theinmag-start-picker__inner .theinmag-start-picker__addon--b { grid-template-columns: 50px minmax(0, 1fr) auto; gap: 8px; }
+  .theinmag-start-picker__inner .theinmag-start-picker__addon--b .theinmag-start-picker__addon-cover { width: 50px; }
+  .theinmag-start-picker__addon--b .theinmag-start-picker__addon-check { padding: 0 10px 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theinmag-start-picker__addon--b .theinmag-start-picker__addon-cover { transform: none; }
+}
 .theinmag-start-picker__plan-note {
   margin: 0;
   font-family: var(--font-body);

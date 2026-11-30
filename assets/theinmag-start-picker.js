@@ -28,9 +28,16 @@
    tile is a deliberate exception to the no-silent-default rule: the copy
    names the issue and the date, and the add-on stays an explicit tap.
 
+   ADD-ON WITH THE CURRENT ISSUE (2026-11-20, Ryan): the add-on is one
+   named back issue (data-addon-issue, set in the Liquid) and it is offered
+   whenever the picked start is the issue that posts FIRST: the current
+   issue while its print run is in stock, or the next issue in single
+   mode. Any other pick hides the card and switches the add-on off.
+
    Preview overrides, all sessionStorage so they stick for the tab:
      ?soldout=1 / ?soldout=0        force / clear the sold-out state
      ?startmode=single / =choice     force a start mode; ?startmode=0 clears
+     ?addonlook=a / =b               preview an add-on card look; =0 clears
    They change nothing about what is submitted beyond what the real state
    would. */
 (function () {
@@ -192,11 +199,34 @@
   var picked = null;  /* issue number */
   var addOnOn = false; /* add-on toggle state for this open() */
 
-  /* The add-on rides in the NEXT issue's parcel, so it is only offered
-     while the next issue is the picked start (Pat's rule, 2026-10-01). */
-  function addOnOffered() {
-    return !!(ADDON && session && session.allowAddOn === true && startMode() === 'single' && picked === S.nextNum);
+  /* The add-on rides in the FIRST mag's parcel, so it is only offered
+     while the picked start is the one issue it can ride with: the next
+     issue in single mode (Pat's rule, 2026-10-01), or the current issue
+     while its print run is in stock (Ryan, 2026-11-20). Never with a
+     wait-for-the-next-issue pick in choice mode, never with a back-issue
+     start. NaN = nothing to ride with. */
+  function addOnWithNum() {
+    if (startMode() === 'single') return S.nextNum;
+    return currentSoldOut() ? NaN : S.currentNum;
   }
+  function addOnOffered() {
+    return !!(ADDON && session && session.allowAddOn === true && picked != null && picked === addOnWithNum());
+  }
+  var addonWithEl = dialog.querySelector('[data-addon-with]');
+  function paintAddOnWith() {
+    var n = addOnWithNum();
+    if (addonWithEl && !isNaN(n)) addonWithEl.textContent = label(n);
+  }
+  /* Card look: 'a' (quiet row) or 'b' (peach sticker). The Liquid sets the
+     default; ?addonlook previews the other for this tab. */
+  var addonLook = ds.addonLook || 'a';
+  try {
+    var ql = new URLSearchParams(window.location.search).get('addonlook');
+    if (ql === 'a' || ql === 'b') sessionStorage.setItem('theinmag.previewAddonLook', ql);
+    if (ql === '0') sessionStorage.removeItem('theinmag.previewAddonLook');
+    addonLook = sessionStorage.getItem('theinmag.previewAddonLook') || addonLook;
+  } catch (e) { /* storage blocked: Liquid default look */ }
+  if (addonBtn && addonLook === 'b') addonBtn.classList.add('theinmag-start-picker__addon--b');
 
   function tileFor(n) {
     return tiles.filter(function (t) { return num(t.dataset.issue) === n; })[0] || null;
@@ -273,6 +303,7 @@
        second cart line (the PDP hero and the sitewide popup; the bundle
        modal has its own back-issue tile and passes nothing). */
     if (addonBtn) {
+      paintAddOnWith();
       var offered = addOnOffered();
       addonBtn.hidden = !offered;
       if (!offered) addOnOn = false;
@@ -347,7 +378,9 @@
       } else if (skipped.length) {
         html = '<strong>' + label(picked) + ' posts within three business days.</strong> ' + skipped.map(function (i) { return label(i.n); }).join(' and ') + ' print has sold out, so your membership skips it' + (count ? ' and you still get all ' + count + ' mags' : '') + '.';
       } else {
-        html = '<strong>' + label(picked) + ' posts within three business days.</strong>';
+        html = withAddOn
+          ? '<strong>' + label(picked) + ' and ' + ADDON.issue + ' post together within three business days.</strong>'
+          : '<strong>' + label(picked) + ' posts within three business days.</strong>';
       }
       noteEl.innerHTML = html;
     }
@@ -412,6 +445,7 @@
      off the next issue also switches the add-on off. */
   function syncAddOn() {
     if (!addonBtn) return;
+    paintAddOnWith();
     var offered = addOnOffered();
     addonBtn.hidden = !offered;
     if (!offered) addOnOn = false;

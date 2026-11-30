@@ -135,6 +135,10 @@
       assign vf_live = vf[4] | date: '%s' | plus: 0
       if now_art >= vf_live
         assign reg_video_handle = vf[0] | strip
+        assign reg_title = vf[3] | strip
+        assign reg_line = vf[9] | strip
+        assign reg_minutes = vf[7] | strip
+        assign reg_area = vf[14] | strip
         if youtube_id == blank
           assign youtube_id = vf[1]
           assign youtube_url = 'https://www.youtube.com/watch?v=' | append: vf[1]
@@ -889,30 +893,46 @@
     block is emitted alongside so the paired video can rank as a video result.
   {%- endcomment -%}
   {%- if youtube_id != blank -%}
-    <div class="theinmag-article__video-standalone">
-      <div class="theinmag-article__video-standalone-inner">
-        <aside class="theinmag-article__video" aria-label="Video version of this post">
-          <h2 class="theinmag-article__video-heading">{{ section.settings.video_heading | default: 'rather watch than read?' }}</h2>
+    {%- comment -%}
+      Video band (2026-11-06, Ryan: "really suit our style, not over the top"). One band on the
+      Field Notes ground (the blog index's drawn pattern), video left, the way on right, so the
+      links read as part of the video instead of a separate card. Same on every paired post.
+    {%- endcomment -%}
+    <section class="theinmag-article__vband" aria-label="Video version of this post" style="--vband-pattern: url('{{ 'teacher_backgroundFAQ.jpg' | asset_url }}');">
+      <div class="theinmag-article__vband-inner">
+        <div class="theinmag-article__vband-media">
           <div class="theinmag-article__video-frame">
             <iframe
-              src="https://www.youtube-nocookie.com/embed/{{ youtube_id }}"
-              title="{{ display_title | escape }} (video)"
+              src="https://www.youtube-nocookie.com/embed/{{ youtube_id }}?rel=0&amp;enablejsapi=1"
+              title="{{ reg_title | default: display_title | escape }} (video)"
               loading="lazy"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowfullscreen
             ></iframe>
           </div>
-          <a class="theinmag-article__video-link" href="{{ youtube_url }}" target="_blank" rel="noopener">watch on YouTube<span class="visually-hidden"> (opens in a new tab)</span></a>
-        </aside>
-        <div class="theinmag-article__video-more">
-          <h2 class="theinmag-article__video-more-heading">Want to see more?</h2>
-          <div class="theinmag-article__video-more-links">
-            <a class="theinmag-btn theinmag-btn--primary" href="/pages/videos">see every video</a>
-            <a class="theinmag-btn theinmag-btn--secondary" href="https://www.youtube.com/channel/UCgPTt7iKbW5J_3eC9d8QRXA?sub_confirmation=1" target="_blank" rel="noopener">subscribe on YouTube<span class="visually-hidden"> (opens in a new tab)</span></a>
-          </div>
+        </div>
+        <div class="theinmag-article__vband-copy">
+          <img class="theinmag-article__vband-logo" src="{{ 'fieldnotes_logo_sage.png' | asset_url }}" width="800" height="320" loading="lazy" alt="Field Notes">
+          {%- if reg_video_handle != blank -%}
+            <p class="theinmag-article__vband-meta">{{ reg_area }}{% if reg_area != blank and reg_minutes != blank %} <span aria-hidden="true">&middot;</span> {% endif %}{{ reg_minutes }}</p>
+            <h2 class="theinmag-article__vband-title">{{ reg_title }}</h2>
+            {%- if reg_line != blank -%}<p class="theinmag-article__vband-line">{{ reg_line }}</p>{%- endif -%}
+            <div class="theinmag-article__vband-actions">
+              <a class="theinmag-btn theinmag-btn--primary" href="/pages/{{ reg_video_handle }}">read the transcript</a>
+              <a class="theinmag-btn theinmag-btn--secondary" href="/pages/videos">see every video</a>
+            </div>
+          {%- else -%}
+            <h2 class="theinmag-article__vband-title">The video version</h2>
+            <div class="theinmag-article__vband-actions">
+              <a class="theinmag-btn theinmag-btn--primary" href="/pages/videos">see every video</a>
+            </div>
+          {%- endif -%}
+          <p class="theinmag-article__vband-small">
+            <a href="https://www.youtube.com/channel/UCgPTt7iKbW5J_3eC9d8QRXA?sub_confirmation=1" target="_blank" rel="noopener">subscribe on YouTube<span class="visually-hidden"> (opens in a new tab)</span></a>
+          </p>
         </div>
       </div>
-    </div>
+    </section>
 
     {%- liquid
       assign video_desc = article.metafields.global.description_tag
@@ -2169,16 +2189,56 @@
     gap: 12px;
   }
 
-  /* Video companion relocated below the mosaic: keep it centred and
-     column-width rather than full-bleed. */
-  .theinmag-article__video-standalone {
-    padding: 0 clamp(16px, 5vw, 24px);
+  /* Video band (2026-11-06): Field Notes ground, video left, the way on right. */
+  .theinmag-article__vband {
+    margin: clamp(32px, 5vw, 64px) 0 0;
+    padding: clamp(36px, 5vw, 64px) clamp(16px, 4vw, 32px);
+    background-color: #FFD99B;
+    background-image: linear-gradient(rgba(251, 246, 234, 0.55), rgba(251, 246, 234, 0.55)), var(--vband-pattern);
+    background-size: auto, 640px auto;
+    background-repeat: repeat;
   }
-
-  .theinmag-article__video-standalone-inner {
-    max-width: 760px;
+  .theinmag-article__vband-inner {
+    max-width: 1100px;
     margin: 0 auto;
+    display: grid;
+    gap: clamp(22px, 3vw, 44px);
+    align-items: center;
   }
+  @media (min-width: 900px) {
+    .theinmag-article__vband-inner { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  }
+  .theinmag-article__vband-media { position: relative; }
+  .theinmag-article__vband-media .theinmag-article__video-frame {
+    border-radius: 16px;
+    box-shadow: 0 10px 26px rgba(60, 35, 50, 0.18);
+  }
+  .theinmag-article__vband-copy {
+    font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+    color: var(--color-inky-purple-navy);
+  }
+  .theinmag-article__vband-logo { display: block; width: clamp(130px, 14vw, 170px); height: auto; margin: 0 0 14px; }
+  .theinmag-article__vband-meta {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #3F6B4F; /* sage-dark #4A7C5C is 4.1:1 on this ground; this is 5.1:1 */
+  }
+  .theinmag-article__vband-title {
+    margin: 0 0 8px;
+    font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+    font-weight: 700;
+    font-size: clamp(21px, 2.2vw, 26px);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .theinmag-article__vband-line { margin: 0 0 18px; font-size: 17px; line-height: 1.55; max-width: 38ch; }
+  .theinmag-article__vband-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+  .theinmag-article__vband-small { margin: 0; font-size: 14px; font-weight: 600; }
+  .theinmag-article__vband-small a { color: var(--color-inky-purple-navy); text-underline-offset: 3px; }
+  .theinmag-article__vband-small a { white-space: nowrap; }
 
   /* ================================================================
      Guest website link element. Small editorial line rendered after the

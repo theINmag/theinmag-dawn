@@ -10,10 +10,10 @@
     3. At checkout the school picks "Schools & Institutions - Bank Transfer"
        (manual payment method, set up in admin Settings -> Payments).
     4. Shop generates the order immediately, emails the pending-payment
-       notification + Order Printer invoice PDF. 14 days to pay by bank
+       notification + Order Printer invoice PDF. 15 days to pay by bank
        transfer with the Shopify order number as the reference.
 
-  Trust model: ship on order, 14 days to pay, no first-order review.
+  Trust model: ship on order, 15 days to pay (Net 15, Ryan 30 Oct 2026), no first-order review.
   Locked decisions live in the briefing doc at
   ../theinmag-docs/_briefing-for-claude-chat-2026-05-17-schools-invoice-flow.md
 
@@ -174,7 +174,7 @@
           </dd>
 
           <dt>Payment terms</dt>
-          <dd>14 days from order date</dd>
+          <dd>15 days from order date</dd>
 
           <dt>Reference</dt>
           <dd>Your Shopify order number (sent after you place the order)</dd>
@@ -395,7 +395,7 @@
             <li>If checkout shows a <strong>card or Shop Pay screen</strong>, don't enter a card. Choose <strong>Check out as guest</strong> instead (a small link on that screen).</li>
             <li>Under <strong>Payment</strong>, pick <strong>Schools & Institutions - Bank Transfer</strong>. It's below the card option, so scroll down if you don't spot it. Then place your order.</li>
           </ol>
-          <p class="theinmag-school-order-form__checkout-help-foot">Your mags ship the same day. We email your tax invoice - with our ABN and bank details - so your office can pay within 14 days. Stuck on a card screen? Email <a href="mailto:heyhey@theinmag.com.au">heyhey@theinmag.com.au</a> and we'll invoice you directly.</p>
+          <p class="theinmag-school-order-form__checkout-help-foot">Your mags ship the same day. We email your tax invoice - with our ABN and bank details - so your office can pay within 15 days. Stuck on a card screen? Email <a href="mailto:heyhey@theinmag.com.au">heyhey@theinmag.com.au</a> and we'll invoice you directly.</p>
         </div>
 
         <button
@@ -443,7 +443,7 @@
     "@context": "https://schema.org",
     "@type": "WebPage",
     "name": {{ heading | default: 'School invoice order' | json }},
-    "description": {{ subhead | default: 'Order theINmag for your school. Pay by bank transfer within 14 days. ABN-compliant invoice issued on order.' | json }},
+    "description": {{ subhead | default: 'Order theINmag for your school. Pay by bank transfer within 15 days. ABN-compliant invoice issued on order.' | json }},
     "url": {{ page_url | json }},
     "mainEntityOfPage": {{ page_url | json }},
     "isPartOf": { "@type": "WebSite", "name": "theINmag", "url": {{ page_origin | json }} }
@@ -1591,7 +1591,7 @@
       "type": "richtext",
       "id": "subhead",
       "label": "Subhead",
-      "default": "<p>This is an order, not a quote. Your mags ship the day you submit this. <strong>You'll have 14 days to pay by bank transfer.</strong></p>"
+      "default": "<p>This is an order, not a quote. Your mags ship the day you submit this. <strong>You'll have 15 days to pay by bank transfer.</strong></p>"
     },
     {
       "type": "header",

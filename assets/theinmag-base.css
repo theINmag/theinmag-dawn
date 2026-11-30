@@ -575,3 +575,22 @@ main#MainContent > .shopify-section:first-of-type > .theinmag-hero,
 @media (prefers-reduced-motion: reduce) {
     .theinmag-flip-callout__heading { transition: none; }
 }
+
+/* ---------------------------------------------------------------
+   mINion bob, sitewide (Ryan, 6 Nov 2026: every mINion moves the same
+   faint way). Same motion as the character pool's bob (4s, up 5px,
+   2deg either way). Uses the individual translate / rotate properties,
+   so it adds to any positioning transform a section already sets.
+   :where() keeps it at zero specificity: pool images (which bob on their
+   own), and any section that sets its own animation on the image, win.
+   --------------------------------------------------------------- */
+@keyframes theinmag-minion-bob {
+  0%, 100% { translate: 0 0; rotate: -2deg; }
+  50%      { translate: 0 -5px; rotate: 2deg; }
+}
+:where(img[src*="/character-"]:not(.theinmag-pool-character__img)) {
+  animation: theinmag-minion-bob 4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(img[src*="/character-"]:not(.theinmag-pool-character__img)) { animation: none; }
+}

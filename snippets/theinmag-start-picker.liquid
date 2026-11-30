@@ -55,6 +55,20 @@
   membership, get 1 Mag09 Print at the difference off). Change both together
   or the dialog lies.
 
+  ADD-ON WITH THE CURRENT ISSUE (added 2026-11-20, Ryan): the add-on is no
+  longer tied to "the issue before the current one". It is ONE named back
+  issue, sp_addon_issue (Mag09 today), and it is offered whenever the picked
+  start is the issue that posts first AND from stock we hold or are about
+  to: the CURRENT issue while its print run is on the shelf (choice mode),
+  or the NEXT issue in single mode. Pick any other start (the next issue in
+  choice mode, the issue after next) and the card hides and switches off,
+  because the add-on rides in the first mag's parcel. Change sp_addon_issue
+  when the back issue changes; set it to '' to switch the add-on off.
+  sp_back_min_stock (25) is a floor for BOTH the add-on and the prev START
+  tile: a handful of found copies (Mag10, 5 from the shed, 20 Nov 2026)
+  must never become a membership start or the add-on.
+  ?addonlook=a|b previews the two card looks; sp_addon_look is the default.
+
   Behaviour, API and the ?soldout=1 / ?startmode=single|choice preview
   overrides: assets/theinmag-start-picker.js
   Styles: assets/theinmag-start-picker.css
@@ -120,10 +134,17 @@
     assign sp_cur_sold_out = true
   endif
 
+  comment
+    Stock floor for a back issue to count as a membership START or the
+    add-on. Untracked inventory (no inventory_management) passes.
+  endcomment
+  assign sp_back_min_stock = 25
   assign sp_prev_available = false
   for v in sp_prev_prod.variants
     if v.option1 == 'Print' and v.available
-      assign sp_prev_available = true
+      if v.inventory_management == blank or v.inventory_quantity >= sp_back_min_stock
+        assign sp_prev_available = true
+      endif
     endif
   endfor
 
@@ -178,16 +199,26 @@
   endif
 
   comment
-    Add-on: the back issue's own Print variant, offered only in single mode
-    and only while it is actually in stock. Price shown here; charged by the
-    automatic discount in admin (see the header comment).
+    Add-on: ONE named back issue's own Print variant (see the header
+    notes), offered only while it is in stock above the floor and only
+    if it is older than the current issue. Which START it may ride with is
+    decided per pick in the JS. Price shown here is the variant's live
+    price; a special price needs the automatic discount in admin.
   endcomment
+  assign sp_addon_issue = 'Mag09'
+  assign sp_addon_look = 'a'
+  assign sp_addon_handle = sp_addon_issue | downcase
+  assign sp_addon_prod = all_products[sp_addon_handle]
+  assign sp_addon_cover = sp_addon_prod.featured_image
+  assign sp_addon_num = sp_addon_issue | remove: 'Mag' | times: 1
   assign sp_addon_variant_id = ''
   assign sp_addon_rrp = 0
-  for v in sp_prev_prod.variants
+  for v in sp_addon_prod.variants
     if v.option1 == 'Print' and v.available
-      assign sp_addon_variant_id = v.id
-      assign sp_addon_rrp = v.price
+      if v.inventory_management == blank or v.inventory_quantity >= sp_back_min_stock
+        assign sp_addon_variant_id = v.id
+        assign sp_addon_rrp = v.price
+      endif
     endif
   endfor
   comment
@@ -205,7 +236,7 @@
     assign sp_addon_has_deal = true
   endif
   assign sp_addon_offered = false
-  if sp_start_mode == 'single' and sp_prev_available and sp_addon_variant_id != blank
+  if sp_addon_variant_id != blank and sp_addon_num > 0 and sp_addon_num < sp_num
     assign sp_addon_offered = true
   endif
   assign sp_addon_price_text = sp_addon_price | money
@@ -228,7 +259,8 @@
   data-next2="{{ sp_next2 }}"
   data-days-to-drop="{{ sp_days_to_drop }}"
   data-addon="{% if sp_addon_offered %}true{% else %}false{% endif %}"
-  data-addon-issue="{{ sp_prev }}"
+  data-addon-issue="{{ sp_addon_issue }}"
+  data-addon-look="{{ sp_addon_look }}"
   data-addon-variant="{{ sp_addon_variant_id }}"
   data-addon-price="{{ sp_addon_price }}"
   data-addon-rrp="{{ sp_addon_rrp }}"
@@ -311,21 +343,23 @@
     </div>
 
     {%- comment -%}
-      ADD-ON (single mode only). One toggle button, aria-pressed carries the
-      state. The state reads without colour: the box fills AND gains a tick
-      AND the word flips Add -> Added (Ryan is colourblind). Hidden until the
-      JS confirms single mode, so the choice-mode dialog is unchanged.
+      ADD-ON. One toggle button, aria-pressed carries the state. The state
+      reads without colour: the box fills AND gains a tick AND the word
+      flips Add -> Added (Ryan is colourblind). Hidden until the JS sees a
+      picked start the add-on can ride with (the current issue while in
+      stock, or the next issue in single mode); data-addon-with is filled
+      with that issue by the JS.
     {%- endcomment -%}
     {%- if sp_addon_offered -%}
     <button type="button" class="theinmag-start-picker__addon" data-addon-toggle aria-pressed="false" hidden>
       <span class="theinmag-start-picker__addon-cover" aria-hidden="true">
-        {%- if sp_prev_cover != blank -%}
-          <img src="{{ sp_prev_cover | image_url: width: 240 }}" width="240" height="314" alt="" loading="eager" fetchpriority="low">
+        {%- if sp_addon_cover != blank -%}
+          <img src="{{ sp_addon_cover | image_url: width: 240 }}" width="240" height="314" alt="" loading="eager" fetchpriority="low">
         {%- endif -%}
       </span>
       <span class="theinmag-start-picker__addon-text">
-        <span class="theinmag-start-picker__addon-title">Want {{ sp_prev }} too?</span>
-        <span class="theinmag-start-picker__addon-body">Our only back issue still in print. We'll pop it in the same parcel as {{ sp_next }}.</span>
+        <span class="theinmag-start-picker__addon-title">Want {{ sp_addon_issue }} too?</span>
+        <span class="theinmag-start-picker__addon-body">We'll pop it in the same parcel as <span data-addon-with>{{ sp_current }}</span>.</span>
         <span class="theinmag-start-picker__addon-price"><strong>{{ sp_addon_price_text }}</strong>{% if sp_addon_has_deal %} <span class="theinmag-start-picker__addon-rrp">usually {{ sp_addon_rrp_text }}</span>{% endif %}</span>
       </span>
       <span class="theinmag-start-picker__addon-check" aria-hidden="true">

@@ -26,13 +26,6 @@
     "theinmag-header": {
       "type": "theinmag-header",
       "blocks": {
-        "info-competitions": {
-          "type": "dropdown_item",
-          "settings": {
-            "label": "Field notes",
-            "link": "/blogs/field-notes"
-          }
-        },
         "info-parents": {
           "type": "dropdown_item",
           "settings": {
@@ -74,16 +67,51 @@
             "label": "Behind the Mag",
             "link": "/pages/behind-the-mag"
           }
+        },
+        "res_freebies": {
+          "type": "resources_item",
+          "settings": {
+            "label": "Freebies",
+            "link": "/pages/freebies",
+            "show": true
+          }
+        },
+        "res_videos": {
+          "type": "resources_item",
+          "settings": {
+            "label": "Videos",
+            "link": "/pages/videos",
+            "show": true
+          }
+        },
+        "res_field_notes": {
+          "type": "resources_item",
+          "settings": {
+            "label": "Field notes (our blog)",
+            "link": "/blogs/field-notes",
+            "show": true
+          }
+        },
+        "res_workshops": {
+          "type": "resources_item",
+          "settings": {
+            "label": "Workshops",
+            "link": "/pages/workshops",
+            "show": false
+          }
         }
       },
       "block_order": [
-        "info-competitions",
         "info-parents",
         "info-teachers",
         "info-homeschoolers",
         "info-gift-givers",
         "info-stockists",
-        "info-our-story"
+        "info-our-story",
+        "res_freebies",
+        "res_videos",
+        "res_field_notes",
+        "res_workshops"
       ],
       "settings": {
         "cta_label": "Send IN content",
@@ -95,7 +123,7 @@
         "nav_3_link": "/pages/gallery",
         "nav_4_label": "Competitions",
         "nav_4_link": "/pages/competitions",
-        "nav_5_label": "Freebies",
+        "nav_5_label": "Resources",
         "nav_5_link": "/pages/freebies",
         "instagram_url": "https://www.instagram.com/the.inmag/",
         "facebook_url": "https://www.facebook.com/theINmagazine/"
