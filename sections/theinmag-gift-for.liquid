@@ -20,6 +20,8 @@
     assign h_em_html = '<span class="theinmag-gift-swipe">' | append: h_em | append: '</span>'
     assign heading_html = section.settings.heading | replace: h_em, h_em_html
   endif
+  # Post heading: the lifted IN inside theINmag (the only place it is allowed).
+  assign heading_html = heading_html | replace: 'theINmag', 'the<span class="theinmag-in">IN</span>mag'
 -%}
 
 <section class="theinmag-gift-for theinmag-gift-for--{{ section.settings.columns }} theinmag-gift-for--bg-{{ section.settings.surface }}" aria-labelledby="gift-for-heading-{{ section.id }}" style="--gf-pt: {{ section.settings.padding_top }}px; --gf-pb: {{ section.settings.padding_bottom }}px;">

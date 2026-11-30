@@ -134,7 +134,7 @@
             "name": {{ block.settings.question | strip_html | strip | json }},
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": {{ block.settings.answer | strip_html | strip | json }}
+              "text": {{ block.settings.answer | replace: '</p>', '</p> ' | replace: '</li>', '</li> ' | replace: '<br>', ' ' | strip_html | strip | json }}
             }
           }{%- unless forloop.last -%},{%- endunless -%}
         {%- endfor -%}

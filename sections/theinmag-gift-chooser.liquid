@@ -255,7 +255,7 @@
           endif
         -%}
             <li>
-              <a class="theinmag-gift-chooser__tile theinmag-gift-chooser__tile--{{ plan_key }}{% if is_pick %} is-pick{% endif %}" href="{{ plan_href }}" data-gift-cta="plan_{{ plan_key }}">
+              <a class="theinmag-gift-chooser__tile theinmag-gift-chooser__tile--{{ plan_key }}{% if is_pick %} is-pick{% endif %}" href="{{ plan_href }}" data-gift-tile="{% case plan_key %}{% when 'four' %}4{% when 'eight' %}8{% else %}rolling{% endcase %}">
                 {%- liquid
                   case plan_key
                     when 'rolling'
@@ -304,7 +304,7 @@
           <h3 class="theinmag-gift-chooser__group-title">{{ section.settings.singles_heading | default: 'Single mag' }}</h3>
           <ul class="theinmag-gift-chooser__tiles" role="list">
             <li>
-              <a class="theinmag-gift-chooser__tile theinmag-gift-chooser__tile--single" href="{{ current_product.url }}" data-gift-cta="single_mag">
+              <a class="theinmag-gift-chooser__tile theinmag-gift-chooser__tile--single" href="{{ current_product.url }}" data-gift-tile="single">
                 <span class="theinmag-gift-chooser__disc">
                   <span class="theinmag-gift-chooser__fan" style="--n: 1;" aria-hidden="true">
                     {%- if current_product.featured_image != blank -%}
@@ -331,7 +331,7 @@
           <h3 class="theinmag-gift-chooser__group-title">{{ section.settings.digital_heading | default: 'Digital' }}</h3>
           <ul class="theinmag-gift-chooser__tiles" role="list">
             <li>
-              <a class="theinmag-gift-chooser__tile theinmag-gift-chooser__tile--stack" href="{{ stack.url }}" data-gift-cta="digital_stack">
+              <a class="theinmag-gift-chooser__tile theinmag-gift-chooser__tile--stack" href="{{ stack.url }}" data-gift-tile="digital">
                 <span class="theinmag-gift-chooser__disc">
                   {%- if stack.featured_image != blank -%}
                     <img class="theinmag-gift-chooser__disc-photo" src="{{ stack.featured_image | image_url: width: 360 }}" alt="" width="360" height="360" loading="eager" decoding="async">
@@ -385,6 +385,26 @@
 
   </div>
 </section>
+
+<script>
+  /* GA4: which chooser tile was tapped (rolling, 4, 8, single, digital).
+     Own event, so gift_cta_click stays the "sent to the chooser" signal.
+     Never blocks the click. */
+  (function () {
+    var root = document.getElementById('gift-chooser');
+    if (!root || root.hasAttribute('data-gift-tile-bound')) return;
+    root.setAttribute('data-gift-tile-bound', '');
+    root.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('[data-gift-tile]') : null;
+      if (!a) return;
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'gift_tile_click', { gift_tile: a.getAttribute('data-gift-tile'), page_path: window.location.pathname });
+        }
+      } catch (err) { /* analytics never blocks a click */ }
+    });
+  })();
+</script>
 
 {%- stylesheet -%}
   .theinmag-gift-chooser {
