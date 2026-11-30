@@ -106,7 +106,7 @@
     <div class="theinmag-mission__products-wrap">
       <span class="theinmag-mission__character" data-theinmag-pool-character></span>
 
-    <ul class="theinmag-mission__products" role="list">
+    <ul class="theinmag-mission__products{% if product_blocks.size == 4 %} theinmag-mission__products--4{% endif %}" role="list">
       {%- for block in product_blocks -%}
         {%- liquid
           assign default_src = ''
@@ -546,6 +546,18 @@
       grid-template-columns: repeat(3, 1fr);
       gap: var(--space-xl);
     }
+    /* Four cards (only /pages/shop today): two by two up to 1199px,
+       one row of four from 1200px, where each card is still wide enough
+       for its label to sit in the photo's blank corner on one line.
+       Three-card pages are unchanged. */
+    .theinmag-mission__products--4 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (min-width: 1200px) {
+    .theinmag-mission__products--4 {
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-md);
+    }
+    .theinmag-mission__products--4 .theinmag-mission__product-label { font-size: 18px; }
   }
 
   /* Each product link IS a card now, but a sharp-cornered cream one
@@ -909,7 +921,7 @@
     {
       "type": "product_link",
       "name": "Product link",
-      "limit": 3,
+      "limit": 4,
       "settings": [
         {
           "type": "text",
