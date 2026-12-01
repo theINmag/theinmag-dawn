@@ -315,7 +315,7 @@
         {%- comment -%} Fable review 1 Dec: on a phone nothing visible said "art", so a
         Google visitor could not tell where they had landed. One line, the page's own
         tagline voice, first in the bar. {%- endcomment -%}
-        <p class="theinmag-comps__fixed-line">Art competitions for Aussie kids.<br>Updated weekly.</p>
+        <p class="theinmag-comps__fixed-line">Art competitions for Aussie kids. <br>Updated weekly.</p>
       {%- endif -%}
       <label class="theinmag-comps__search-wrap">
         <span class="visually-hidden">Search</span>
@@ -2213,8 +2213,19 @@
        to compute to in the right-hand column. */
     .theinmag-comps__featured-cover {
       flex: 0 0 auto;
-      height: clamp(200px, 19vw, 300px);
+      /* 1 Dec 2026: also capped by screen HEIGHT. On a 1512 x 700 laptop the
+         width-only clamp made the card run 32px (main page) to 99px (art page)
+         past the bottom of the 100vh stage, cutting off the Enter button. */
+      height: clamp(120px, min(19vw, 27vh), 300px);
     }
+    .theinmag-comps__fixed-line br { display: none; }
+    .theinmag-comps.is-tight .theinmag-comps__featured-pitch {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .theinmag-comps__fixed-line { font-size: 18px; }
   }
   .theinmag-comps__featured-card--art .theinmag-comps__featured-cover { background-color: var(--comps-coral-light); }
   .theinmag-comps__featured-card--writing .theinmag-comps__featured-cover { background-color: var(--comps-mint-light); }
@@ -2876,8 +2887,13 @@
     /* Top-pick card on mobile - sized for 35vh cap (~270px on a 770px
        phone), ensures the user sees enough but the list still has room
        below to scroll. */
+    /* 1 Dec 2026: was max-height 30vh only, and the 100vh flex column squeezed
+       the panel to almost nothing, so phones saw just the two arrows floating
+       over the search box. A real height, like the tablet band. */
     .theinmag-comps .theinmag-comps__featured {
-      max-height: 30vh;
+      flex: 0 0 auto;
+      height: min(26vh, 200px);
+      max-height: none;
     }
     .theinmag-comps .theinmag-comps__featured-stack {
       min-height: 0;
@@ -2885,6 +2901,12 @@
     }
     .theinmag-comps .theinmag-comps__featured-card {
       flex-direction: row; /* compact landscape on mobile */
+    }
+    /* The prev arrow sits top-left over the cover on phones, so the badge
+       moves to the cover's bottom-left (1 Dec 2026). */
+    .theinmag-comps .theinmag-comps__featured-badge {
+      top: auto;
+      bottom: 10px;
     }
     .theinmag-comps .theinmag-comps__featured-cover {
       flex: 0 0 38%;
@@ -3268,13 +3290,13 @@
         splash.parentNode.removeChild(splash);
       } else {
         /* Wait for the mINion (max ~700ms) so a slow phone never shows a
-           blank card, then hold 500ms, wiggle and fade. */
+           blank card, then hold 1100ms (Ryan: the first cut felt rushed), wiggle and fade. */
         var started = false;
         var go = function () {
           if (started) return;
           started = true;
-          setTimeout(function () { splash.classList.add('is-going'); }, 500);
-          setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 1300);
+          setTimeout(function () { splash.classList.add('is-going'); }, 1100);
+          setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 1900);
         };
         var sc = splash.querySelector('[data-choice-character]');
         var scUrl = sc && (sc.style.backgroundImage || '').replace(/^url\(["']?/, '').replace(/["']?\)$/, '');
@@ -3599,6 +3621,52 @@
       holdStageLanding();
       return true;
     }
+
+    /* TOP PICK FIT (1 Dec 2026, Ryan saw the Enter button cut off on desktop).
+       From 990px the stage is one 100vh screen with overflow hidden, so on a
+       short or narrow laptop the tallest top-pick card could run past the
+       bottom. Measure every card against the clipping box and shrink the cover
+       picture by exactly the overflow (never below 90px). Re-runs on resize
+       and once fonts have loaded. Phones and tablets are untouched. */
+    function fitTopPicks() {
+      var covers = root.querySelectorAll('.theinmag-comps__featured-cover');
+      covers.forEach(function (c) { c.style.height = ''; c.style.minHeight = ''; });
+      root.classList.remove('is-tight');
+      if (window.innerWidth < 990) return;
+      var cards = root.querySelectorAll('.theinmag-comps__featured-card');
+      var worstCut = function () {
+        var worst = 0;
+        cards.forEach(function (card) {
+        var p = card.parentElement, clip = null;
+        while (p && p !== root.parentElement) {
+          var cs = window.getComputedStyle(p);
+          if (cs.overflowY !== 'visible') { clip = p.getBoundingClientRect(); break; }
+          p = p.parentElement;
+        }
+        if (!clip) return;
+        var cut = card.getBoundingClientRect().bottom - clip.bottom;
+        if (cut > worst) worst = cut;
+        });
+        return worst;
+      };
+      var worst = worstCut();
+      if (worst <= 0) return;
+      covers.forEach(function (c) {
+        var h = c.getBoundingClientRect().height;
+        c.style.minHeight = '0';
+        c.style.height = Math.max(90, Math.floor(h - worst - 12)) + 'px';
+      });
+      /* Last resort on very short screens: trim the blurb to two lines. */
+      if (worstCut() > 0) root.classList.add('is-tight');
+    }
+    var fitTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(fitTimer);
+      fitTimer = setTimeout(fitTopPicks, 150);
+    });
+    fitTopPicks();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTopPicks);
+    window.addEventListener('load', fitTopPicks);
 
     /* Start-up filters. The art page opens straight onto its own list, no
        choice gate. The full page honours ?category / age / state / q from the
