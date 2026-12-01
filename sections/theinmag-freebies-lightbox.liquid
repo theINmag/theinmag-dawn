@@ -88,6 +88,9 @@
       <p class="theinmag-freebies-lightbox__share-feedback" data-theinmag-freebies-lightbox-share-feedback hidden></p>
 
       <button class="theinmag-freebies-lightbox__more" type="button" data-theinmag-freebies-lightbox-more hidden></button>
+
+      {%- comment -%} Free e-mag ask under every freebie (2026-11-30, pass rec 1): YouTube planner arrivals open straight into this modal. {%- endcomment -%}
+      {%- render 'theinmag-emag-signup', source: 'Freebies signup', form_key: 'freebies', variant: 'compact', uid: 'freebies-modal' -%}
     </div>
   </div>
 </div>

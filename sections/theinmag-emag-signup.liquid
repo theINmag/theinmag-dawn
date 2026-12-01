@@ -1,0 +1,58 @@
+{%- comment -%}
+  theinmag-emag-signup section (2026-11-30). A thin wrapper so the shared
+  free e-mag form (snippets/theinmag-emag-signup.liquid) can sit on any
+  page template. First used on /pages/freebies (YouTube planner arrivals)
+  and /pages/real-kids-voices (ChatGPT arrivals). Background is a named
+  design token, never yellow.
+{%- endcomment -%}
+
+{%- liquid
+  case section.settings.bg
+    when 'peach'
+      assign bg_var = 'var(--color-peach)'
+    when 'mint'
+      assign bg_var = 'var(--color-mint)'
+    when 'sky'
+      assign bg_var = 'var(--color-sky)'
+    when 'lavender'
+      assign bg_var = 'var(--color-lavender)'
+    else
+      assign bg_var = 'var(--color-cream)'
+  endcase
+-%}
+
+<div class="theinmag-emag-section" style="background-color: {{ bg_var }};" aria-labelledby="theinmag-emag-heading-{{ section.id }}" role="region">
+  {%- render 'theinmag-emag-signup',
+    source: section.settings.source,
+    form_key: section.settings.form_key,
+    variant: 'full',
+    heading: section.settings.heading,
+    sub: section.settings.sub,
+    uid: section.id
+  -%}
+</div>
+
+{% schema %}
+{
+  "name": "Free e-mag signup",
+  "tag": "section",
+  "class": "theinmag-emag-signup-section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Grab the FREE e-mag" },
+    { "type": "text", "id": "sub", "label": "Line under the heading", "default": "Plus a monthly hit of kid creativity, straight to your inbox." },
+    { "type": "text", "id": "source", "label": "Klaviyo source", "default": "E-mag signup", "info": "Shows in Klaviyo as the profile's source. Name the page." },
+    { "type": "text", "id": "form_key", "label": "GA4 signup_form value", "default": "page", "info": "Lower case, no spaces. Also used as the form's id." },
+    {
+      "type": "select", "id": "bg", "label": "Background", "default": "cream",
+      "options": [
+        { "value": "cream", "label": "Cream" },
+        { "value": "peach", "label": "Peach" },
+        { "value": "mint", "label": "Mint" },
+        { "value": "sky", "label": "Sky" },
+        { "value": "lavender", "label": "Lavender" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Free e-mag signup" }]
+}
+{% endschema %}

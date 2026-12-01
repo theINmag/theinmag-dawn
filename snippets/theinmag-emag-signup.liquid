@@ -1,0 +1,255 @@
+{%- comment -%}
+  theinmag-emag-signup (2026-11-30, weekly pass rec 1, Ryan: "go for it")
+  The free e-mag signup as a reusable piece, lifted from the competitions
+  page form (live 25 Nov) so every door looks and behaves the same.
+
+  Params:
+    source    Klaviyo custom_source, e.g. 'Freebies signup' (required)
+    form_key  GA4 newsletter_signup signup_form value, e.g. 'freebies' (required)
+    variant   'full' (heading, line, name + email, cover from 750px) or
+              'compact' (one line + email only, for the freebie pop-up)
+    heading   full only, defaults to 'Grab the FREE e-mag'
+    sub       full only, the line under the heading
+    uid       unique id suffix when more than one renders on a page
+
+  Own data attributes on purpose: the footer script binds the FIRST
+  [data-newsletter-form] on the page and must keep finding its own.
+  Same list SMGVLB as every other e-mag form. Never sends the email to GA4.
+  No tick box (Ryan, 25 Nov: friction); "Unsubscribe anytime." instead.
+{%- endcomment -%}
+
+{%- liquid
+  assign v = variant | default: 'full'
+  assign h = heading | default: 'Grab the FREE e-mag'
+  assign u = uid | default: form_key
+-%}
+
+<div class="theinmag-emag theinmag-emag--{{ v }}">
+  {%- if v == 'full' -%}
+    <div class="theinmag-emag__cover-wrap" aria-hidden="true">
+      <img class="theinmag-emag__cover" src="{{ 'e-mag_cover.jpg' | asset_url }}" alt="" width="320" height="430" loading="lazy">
+    </div>
+  {%- endif -%}
+  <div class="theinmag-emag__body">
+    {%- if v == 'full' -%}
+      <h2 class="theinmag-emag__heading" id="theinmag-emag-heading-{{ u }}">{{ h | replace: 'FREE', '<span class="theinmag-emag__free">FREE</span>' }}</h2>
+      {%- if sub != blank -%}<p class="theinmag-emag__sub">{{ sub }}</p>{%- endif -%}
+    {%- else -%}
+      <p class="theinmag-emag__lead">Like this? Grab a <strong>FREE</strong> e-mag made by kids.</p>
+    {%- endif -%}
+    <form
+      class="theinmag-emag__form"
+      data-emag-signup-form
+      data-emag-source="{{ source | escape }}"
+      data-emag-key="{{ form_key | escape }}"
+      data-klaviyo-company-id="QT6Qj3"
+      data-klaviyo-list-id="SMGVLB"
+      novalidate
+    >
+      {%- if v == 'full' -%}
+        <div class="theinmag-emag__field">
+          <label class="visually-hidden" for="theinmag-emag-firstname-{{ u }}">First name</label>
+          <input type="text" id="theinmag-emag-firstname-{{ u }}" name="first_name" class="theinmag-emag__input" placeholder="your first name" autocomplete="given-name">
+        </div>
+      {%- endif -%}
+      <div class="theinmag-emag__field">
+        <label class="visually-hidden" for="theinmag-emag-email-{{ u }}">Email address</label>
+        <input type="email" id="theinmag-emag-email-{{ u }}" name="email" class="theinmag-emag__input" placeholder="your email address" autocomplete="email" required>
+        <button type="submit" class="theinmag-emag__submit" data-emag-submit>sign up</button>
+      </div>
+      <p class="theinmag-emag__fineprint">Unsubscribe anytime.</p>
+      <p class="theinmag-emag__status" data-emag-status role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</div>
+
+{%- comment -%} Rendered snippets cannot set page-level flags, so the style block repeats per instance (small, harmless); the script guards itself with window.theinmagEmagBound. {%- endcomment -%}
+  <style>
+    /* Footer form recoloured for light pages: navy text and rules, no fill.
+       Meaning is carried by words, never colour alone. */
+    .theinmag-emag {
+      color: var(--color-inky-purple-navy);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-lg, 24px);
+    }
+    .theinmag-emag--full {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: clamp(40px, 5vw, 64px) clamp(16px, 3vw, 32px);
+      text-align: center;
+    }
+    .theinmag-emag--compact {
+      align-items: stretch;
+      text-align: left;
+      margin-top: var(--space-lg, 24px);
+      padding-top: var(--space-md, 16px);
+      border-top: 1px dashed rgba(42, 31, 61, 0.3);
+    }
+    .theinmag-emag__body { width: 100%; }
+    /* Cover: width only, height auto, never distorted. Desktop only. */
+    .theinmag-emag__cover-wrap {
+      display: none;
+      flex-shrink: 0;
+      width: 150px;
+      animation: theinmag-emag-float 5s ease-in-out infinite;
+    }
+    .theinmag-emag__cover {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      transform: rotate(-5deg);
+      filter: drop-shadow(0 14px 18px rgba(42, 31, 61, 0.28));
+    }
+    @keyframes theinmag-emag-float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .theinmag-emag__cover-wrap { animation: none; }
+    }
+    @media (min-width: 750px) {
+      .theinmag-emag--full {
+        max-width: 640px;
+        flex-direction: row;
+        align-items: center;
+        gap: clamp(28px, 4vw, 48px);
+        text-align: left;
+      }
+      .theinmag-emag--full .theinmag-emag__cover-wrap { display: block; }
+    }
+    .theinmag-emag__heading {
+      font-family: var(--font-heading);
+      font-weight: 400;
+      font-size: clamp(24px, 2.6vw, 30px);
+      line-height: 1.15;
+      margin: 0 0 var(--space-sm, 8px);
+      color: var(--color-inky-purple-navy);
+    }
+    .theinmag-emag__free { font-size: 1.4em; line-height: 0.9; }
+    .theinmag-emag__sub {
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      margin: 0 0 var(--space-lg, 24px);
+      text-wrap: balance;
+    }
+    .theinmag-emag__lead {
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.4;
+      margin: 0 0 var(--space-xs, 4px);
+    }
+    .theinmag-emag__form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md, 16px);
+      text-align: left;
+    }
+    .theinmag-emag--compact .theinmag-emag__form { gap: var(--space-xs, 4px); }
+    .theinmag-emag__field {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm, 8px);
+      border-bottom: 1px solid rgba(42, 31, 61, 0.45);
+      padding-bottom: 6px;
+    }
+    .theinmag-emag__field:focus-within {
+      border-bottom-color: var(--color-inky-purple-navy);
+      box-shadow: 0 1px 0 0 var(--color-inky-purple-navy);
+    }
+    .theinmag-emag__input {
+      font-family: var(--font-body);
+      font-size: 16px;
+      background-color: transparent;
+      color: var(--color-inky-purple-navy);
+      border: none;
+      padding: 8px 0;
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    .theinmag-emag__input:focus,
+    .theinmag-emag__input:focus-visible { outline: none; box-shadow: none; }
+    .theinmag-emag__input::placeholder { color: var(--color-inky-purple-navy); opacity: 0.6; }
+    .theinmag-emag__submit {
+      flex-shrink: 0;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      color: var(--color-inky-purple-navy);
+      background: transparent;
+      border: none;
+      min-height: 44px;
+      padding: 4px 0 4px var(--space-sm, 8px);
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    .theinmag-emag__submit:focus-visible { outline: 2px solid var(--color-inky-purple-navy); outline-offset: 2px; }
+    .theinmag-emag__submit:disabled { opacity: 0.5; cursor: not-allowed; }
+    .theinmag-emag__fineprint { font-family: var(--font-body); font-size: 12px; line-height: 1.5; margin: 0; opacity: 0.75; }
+    .theinmag-emag__status { font-family: var(--font-body); font-size: 14px; font-weight: 600; margin: 0; min-height: 20px; }
+    .theinmag-emag__status:empty { min-height: 0; }
+  </style>
+  <script>
+    /* Same Klaviyo client subscription call as the footer and competitions
+       forms. Binds every e-mag form on the page once. */
+    (function () {
+      if (window.theinmagEmagBound) return;
+      window.theinmagEmagBound = true;
+      /* One delegated listener, so a form re-rendered by the theme editor
+         still submits through Klaviyo, never natively into the URL. */
+      document.addEventListener('submit', function (event) {
+        var form = event.target;
+        if (!form || !form.matches || !form.matches('[data-emag-signup-form]')) return;
+        var status = form.querySelector('[data-emag-status]');
+        var submit = form.querySelector('[data-emag-submit]');
+        var say = function (msg) { if (status) status.textContent = msg; };
+        (function () {
+          event.preventDefault();
+          var emailField = form.querySelector('input[name="email"]');
+          var email = emailField.value.trim();
+          var nameField = form.querySelector('input[name="first_name"]');
+          var firstName = nameField ? nameField.value.trim() : '';
+          if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('Pop a valid email in first.'); emailField.focus(); return; }
+          var profile = { type: 'profile', attributes: { email: email } };
+          if (firstName) profile.attributes.first_name = firstName;
+          submit.disabled = true;
+          say('Signing you up...');
+          fetch('https://a.klaviyo.com/client/subscriptions/?company_id=' + encodeURIComponent(form.getAttribute('data-klaviyo-company-id')), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'revision': '2024-10-15' },
+            body: JSON.stringify({ data: {
+              type: 'subscription',
+              attributes: { custom_source: form.getAttribute('data-emag-source'), profile: { data: profile } },
+              relationships: { list: { data: { type: 'list', id: form.getAttribute('data-klaviyo-list-id') } } }
+            } })
+          }).then(function (response) {
+            if (!(response.ok || response.status === 202)) throw new Error('Signup failed');
+            try {
+              if (window.klaviyo && typeof window.klaviyo.identify === 'function') {
+                var person = { email: email };
+                if (firstName) person.first_name = firstName;
+                window.klaviyo.identify(person);
+              }
+            } catch (err) { /* analytics never blocks a signup */ }
+            try {
+              if (typeof window.gtag === 'function') {
+                window.gtag('event', 'newsletter_signup', { signup_form: form.getAttribute('data-emag-key'), page_path: window.location.pathname });
+              }
+            } catch (err) { /* analytics never blocks a signup */ }
+            say('You are IN. Free e-mag heading to your inbox.');
+            form.reset();
+          }).catch(function () {
+            say('Hit a snag. Try again in a sec.');
+          }).then(function () { submit.disabled = false; });
+        })();
+      });
+
+    })();
+  </script>

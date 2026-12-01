@@ -120,6 +120,38 @@
   endfor
   assign comp_live_states = live_states_str | split: ','
 
+  comment
+    ONE-CATEGORY MODE (2026-11-30, Ryan: an art competitions page that
+    "looks identical to the current page, but it just has art competitions").
+    Set fixed_category (e.g. 'art') on a second template and this same section
+    renders only the comps whose tags carry that category, plus theINmag's own
+    open call (tagged 'everything'). The full page leaves it blank and nothing
+    changes for it. comp_in_scope is a parallel y/n array, read by every loop
+    that draws a tile, a spotlight card or a schema entry.
+  endcomment
+  assign fixed_cat = section.settings.fixed_category | default: '' | strip
+  assign scope_str = ''
+  assign scope_count = 0
+  assign scope_has_annual = false
+  for id in comp_ids
+    assign si = forloop.index0
+    assign stags = ' ' | append: comp_tags[si] | append: ' '
+    assign sneedle = ' ' | append: fixed_cat | append: ' '
+    if fixed_cat == blank or stags contains sneedle or stags contains ' everything '
+      assign scope_str = scope_str | append: 'y,'
+      assign scope_count = scope_count | plus: 1
+      if comp_live_states[si] == 'annual-again'
+        assign scope_has_annual = true
+      endif
+    else
+      assign scope_str = scope_str | append: 'n,'
+    endif
+  endfor
+  assign comp_in_scope = scope_str | split: ','
+  if fixed_cat != blank
+    assign comp_size = scope_count
+  endif
+
   assign bg_pool_str = section.settings.bg_filename_1
   assign bg_pool_str = bg_pool_str | append: '|' | append: section.settings.bg_filename_2
   assign bg_pool_str = bg_pool_str | append: '|' | append: section.settings.bg_filename_3
@@ -190,7 +222,8 @@
 <section
   class="theinmag-comps"
   data-theinmag-comps
-  data-choice-state="choosing"
+  data-choice-state="{% if fixed_cat != blank %}chosen{% else %}choosing{% endif %}"
+  {%- if fixed_cat != blank %} data-fixed-category="{{ fixed_cat | escape }}" data-full-page="{{ section.settings.full_page_url | default: '/pages/competitions' | escape }}"{% endif %}
   data-comp-count="{{ comp_size }}"
   aria-labelledby="theinmag-comps-h1"
   style="--comps-bg: url('{{ bg_url }}');"
@@ -204,6 +237,22 @@
        reveals. Each tile gets a random kid character (top on desktop,
        alternating L/R on mobile horizontal layout).
   ============================================================ {%- endcomment -%}
+  {%- if fixed_cat == 'art' -%}
+    {%- comment -%} ART SPLASH (Ryan, 1 Dec 2026): the main page's art tile, big, with a
+    random mINion, on screen for about half a second while the list loads, then a
+    wiggle and a fade. Decorative only (aria-hidden, no pointer events), skipped
+    under reduced motion and on #comp- deep links. The character is filled by the
+    same pool code as the gate tiles (it carries data-choice-character). {%- endcomment -%}
+    <div class="theinmag-comps__splash" data-comps-splash aria-hidden="true">
+      <div class="theinmag-comps__choice-btn theinmag-comps__choice-btn--art theinmag-comps__splash-card">
+        <span class="theinmag-comps__choice-btn-character" data-choice-character></span>
+        <span class="theinmag-comps__choice-btn-stack">
+          <span class="theinmag-comps__choice-btn-label">art</span>
+          <span class="theinmag-comps__choice-btn-sub">competitions for aussie kids</span>
+        </span>
+      </div>
+    </div>
+  {%- endif -%}
   <header class="theinmag-comps__choice">
     <div class="theinmag-comps__choice-inner">
       {%- comment -%}
@@ -214,7 +263,11 @@
         "2026"), the family of queries this page actually wins.
       {%- endcomment -%}
       <h1 id="theinmag-comps-h1" class="visually-hidden">{{ h1_text }}</h1>
+      {%- if fixed_cat == 'art' -%}
+      <p class="visually-hidden">A free list of {{ comp_size }} real art competitions for kids in Australia in {{ seo_year }}: drawing, painting, design and colouring competitions, local and national, pulled into one spot. Filter by age (4-6, 7-9, 10-12, 13-16) and state (NSW, VIC, QLD, WA, SA, TAS, NT, ACT, national). Most are free to enter. Checked weekly by theINmag, Australia's magazine made by kids for kids. Looking for writing, photography, film, STEM or performance competitions? They are all on the full kids' competitions page.</p>
+      {%- else -%}
       <p class="visually-hidden">A free directory of {{ comp_size }} real Australian competitions for kids in {{ seo_year }}, pulled from all over the country into one spot - art competitions, writing competitions, photography and film competitions, STEM and maths competitions, performance and music competitions, and social good competitions. Filter by category, age (4-6, 7-9, 10-12, 13-16) and state (NSW, VIC, QLD, WA, SA, TAS, NT, ACT, national). Most are free to enter. Updated weekly by theINmag, Australia's magazine made by kids for kids.</p>
+      {%- endif -%}
       <p class="theinmag-comps__tagline">{{ tagline_text }}</p>
 
       {%- comment -%}
@@ -258,13 +311,19 @@
   <div class="theinmag-comps__stage">
 
     <div class="theinmag-comps__filter-bar" data-filter-bar>
+      {%- if fixed_cat == 'art' -%}
+        {%- comment -%} Fable review 1 Dec: on a phone nothing visible said "art", so a
+        Google visitor could not tell where they had landed. One line, the page's own
+        tagline voice, first in the bar. {%- endcomment -%}
+        <p class="theinmag-comps__fixed-line">Art competitions for Aussie kids.<br>Updated weekly.</p>
+      {%- endif -%}
       <label class="theinmag-comps__search-wrap">
         <span class="visually-hidden">Search</span>
         <input
           type="search"
           class="theinmag-comps__search"
           data-comps-search
-          placeholder="search comps"
+          placeholder="{% if fixed_cat == 'art' %}search art comps{% else %}search comps{% endif %}"
           autocomplete="off"
         >
       </label>
@@ -301,7 +360,7 @@
       </div>
 
       <div class="theinmag-comps__filter-group" data-filter-group>
-        <select class="theinmag-comps__select" data-filter="category" aria-label="Category">
+        <select class="theinmag-comps__select" data-filter="category" aria-label="Category" autocomplete="off">
           <option value="all">all categories</option>
           <option value="arts">all the arts</option>
           <option value="art">art</option>
@@ -391,7 +450,7 @@
             assign own_idx = -1
             for cid in comp_ids
               assign i = forloop.index0
-              if comp_live_states[i] == 'annual-again'
+              if comp_live_states[i] == 'annual-again' or comp_in_scope[i] == 'n'
                 continue
               endif
               if cid == 'theinmag-send-in'
@@ -504,13 +563,14 @@
 
           {%- comment -%} ---------- Annual comps whose 2026 window has passed, bottom stack ---------- {%- endcomment -%}
           {%- assign states_joined = comp_live_states | join: ',' -%}
-          {%- if states_joined contains 'annual-again' -%}
+          {%- if fixed_cat != blank -%}{%- assign show_annual_heading = scope_has_annual -%}{%- elsif states_joined contains 'annual-again' -%}{%- assign show_annual_heading = true -%}{%- else -%}{%- assign show_annual_heading = false -%}{%- endif -%}
+          {%- if show_annual_heading -%}
             <h3 class="theinmag-comps__closed-heading" data-closed-heading>already run this year (back next time)</h3>
           {%- endif -%}
           {%- for id in comp_ids -%}
             {%- assign idx = forloop.index0 -%}
             {%- assign tile_state = comp_live_states[idx] -%}
-            {%- if tile_state != 'annual-again' -%}{%- continue -%}{%- endif -%}
+            {%- if tile_state != 'annual-again' or comp_in_scope[idx] == 'n' -%}{%- continue -%}{%- endif -%}
 
             {%- comment -%}
               A tile that expired since the last build lands here, and its built
@@ -601,7 +661,7 @@
                   is the render-time half of the same guard. The pool is kept
                   longer than SPOTLIGHT_MAX precisely so there are spares.
                 {%- endcomment -%}
-                {%- if s_state == 'annual-again' -%}{%- continue -%}{%- endif -%}
+                {%- if s_state == 'annual-again' or comp_in_scope[spot_idx] == 'n' -%}{%- continue -%}{%- endif -%}
                 {%- assign s_cat = comp_category_slugs[spot_idx] -%}
                 {%- assign s_url = comp_websites[spot_idx] -%}
                 {%- if s_url == blank -%}{%- assign s_url = '#' -%}{%- endif -%}
@@ -916,15 +976,19 @@
 {
   "@context": "https://schema.org",
   "@type": "ItemList",
-  "name": "Australian kids' competitions 2026",
-  "description": "{{ section.settings.tagline_text | default: 'real competitions. for real aussie kids. dive in.' | escape }}",
+  "name": {% if fixed_cat == 'art' %}{{ 'Art competitions for kids in Australia ' | append: seo_year | json }}{% else %}{{ "Australian kids' competitions " | append: seo_year | json }}{% endif %},
+  "description": {% if fixed_cat == 'art' %}"Real art, drawing, painting and design competitions for kids in Australia, checked weekly by theINmag. Filter by age and state; most are free to enter."{% else %}"{{ section.settings.tagline_text | default: 'real competitions. for real aussie kids. dive in.' | escape }}"{% endif %},
   "numberOfItems": {{ comp_size }},
   "itemListElement": [
+    {%- assign schema_pos = 0 -%}
     {%- for id in comp_ids -%}
       {%- assign idx = forloop.index0 -%}
+      {%- if comp_in_scope[idx] == 'n' -%}{%- continue -%}{%- endif -%}
+      {%- assign schema_pos = schema_pos | plus: 1 -%}
+      {%- if schema_pos > 1 -%},{%- endif -%}
       {
         "@type": "ListItem",
-        "position": {{ forloop.index }},
+        "position": {{ schema_pos }},
         "item": {
           "@type": "Event",
           "name": {{ comp_names[idx] | json }},
@@ -968,7 +1032,7 @@
             "priceCurrency": "AUD"
           }
         }
-      }{% unless forloop.last %},{% endunless %}
+      }
     {%- endfor -%}
   ]
 }
@@ -980,7 +1044,12 @@
   "@type": "BreadcrumbList",
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "Home", "item": {{ request.origin | json }} },
+    {%- if fixed_cat != blank %}
+    { "@type": "ListItem", "position": 2, "name": "Competitions", "item": {{ request.origin | append: '/pages/competitions' | json }} },
+    { "@type": "ListItem", "position": 3, "name": {{ fixed_cat | capitalize | append: ' competitions' | json }}, "item": {{ canonical_url | json }} }
+    {%- else %}
     { "@type": "ListItem", "position": 2, "name": "Competitions", "item": {{ canonical_url | json }} }
+    {%- endif %}
   ]
 }
 </script>
@@ -1261,6 +1330,65 @@
     transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
   }
 
+  /* ART SPLASH (one-category art page only). Covers the stage for about
+     half a second, then the card wiggles and the whole thing fades. */
+  .theinmag-comps__splash {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: var(--comps-cream);
+    background-image: var(--comps-bg);
+    background-size: cover;
+    background-position: center;
+    pointer-events: none;
+    transition: opacity 0.3s ease 0.45s;
+  }
+  /* Big portrait tile at every width (the gate's phone tiles are landscape
+     strips; the splash is meant to be big). Higher specificity than the
+     phone landscape rules. */
+  .theinmag-comps .theinmag-comps__splash-card {
+    width: min(82vw, 340px);
+    min-height: 0;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    gap: 12px;
+    padding: 24px 20px 26px;
+    cursor: default;
+    animation: theinmag-comps-splash-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .theinmag-comps .theinmag-comps__splash-card .theinmag-comps__choice-btn-character {
+    min-height: min(46vh, 300px);
+    background-position: center bottom;
+  }
+  .theinmag-comps .theinmag-comps__splash-card .theinmag-comps__choice-btn-label {
+    font-size: clamp(44px, 12vw, 60px);
+  }
+  .theinmag-comps__splash.is-going { opacity: 0; }
+  .theinmag-comps .theinmag-comps__splash.is-going .theinmag-comps__splash-card {
+    animation: theinmag-comps-splash-wiggle 0.5s ease-in-out both;
+  }
+  @keyframes theinmag-comps-splash-pop {
+    0% { transform: scale(0.7) rotate(-6deg); opacity: 0; }
+    100% { transform: scale(1) rotate(-1.5deg); opacity: 1; }
+  }
+  /* Wiggle, then the card pops away BEFORE the background fades, so the list
+     is never seen through a half-faded card (Ryan, 1 Dec). */
+  @keyframes theinmag-comps-splash-wiggle {
+    0% { transform: rotate(-1.5deg) scale(1); opacity: 1; }
+    18% { transform: rotate(5deg) scale(1.04); opacity: 1; }
+    36% { transform: rotate(-5deg) scale(1.04); opacity: 1; }
+    54% { transform: rotate(4deg) scale(1.02); opacity: 1; }
+    70% { transform: rotate(-2deg) scale(1.08); opacity: 1; }
+    100% { transform: rotate(0deg) scale(0.4); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theinmag-comps__splash { display: none; }
+  }
+
   /* ================================================================
      Section 2 + 3 - Static stage
      Mobile + desktop both run the same static-stage pattern: stage is
@@ -1336,6 +1464,17 @@
   .theinmag-comps__search-wrap {
     flex: 1 1 100%;
     min-width: 0;
+  }
+  /* One-category page only: the visible "what page is this" line. */
+  .theinmag-comps__fixed-line {
+    flex: 1 1 100%;
+    margin: 0 2px;
+    font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+    font-weight: 700;
+    font-size: clamp(16px, 2vw, 22px);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--comps-cream-dark);
   }
   @media (min-width: 750px) {
     .theinmag-comps__search-wrap {
@@ -2780,6 +2919,32 @@
     }
   }
 
+  /* TABLET BAND, 750 to 989 (fixed 2026-11-30, Ryan saw it in the side pane).
+     The stage is one 100vh flex column here, and nothing gave the top-pick
+     panel a height: flex squeezed it to about 13px while its absolutely
+     placed card kept drawing at full size, right over the filters and the
+     list. Same bug on the main page whenever the stage opened at this width.
+     Give the panel a real height and use the phone's compact side-by-side
+     card so it fits without clipping. */
+  @media (min-width: 750px) and (max-width: 989px) {
+    .theinmag-comps .theinmag-comps__featured {
+      flex: 0 0 auto;
+      height: min(30vh, 230px);
+      max-height: none;
+    }
+    .theinmag-comps .theinmag-comps__featured-stack {
+      min-height: 0;
+      height: 100%;
+    }
+    .theinmag-comps .theinmag-comps__featured-card { flex-direction: row; }
+    .theinmag-comps .theinmag-comps__featured-cover { flex: 0 0 32%; min-height: 0; }
+    .theinmag-comps .theinmag-comps__featured-logo { width: 110px; height: 110px; }
+    .theinmag-comps .theinmag-comps__featured-logo--contain,
+    .theinmag-comps .theinmag-comps__featured-logo--cover { width: 100%; height: 100%; }
+    .theinmag-comps .theinmag-comps__featured-logo--contain { padding: 30px 10px 10px; }
+    .theinmag-comps .theinmag-comps__featured-pitch { -webkit-line-clamp: 2; }
+  }
+
   /* Reduced-motion blanket */
   @media (prefers-reduced-motion: reduce) {
     .theinmag-comps__choice-btn,
@@ -3022,9 +3187,26 @@
         }, 200);
       });
     }
+    /* ONE-CATEGORY MODE hand-off (2026-11-30). On the art page, picking any
+       category other than the page's own sends the visitor to the full page
+       with every current filter carried over, so it simply looks like the
+       list changed. The full page reads these params on load (below). */
+    var fixedCat = root.getAttribute('data-fixed-category') || '';
+    function goToFullPage() {
+      var params = new URLSearchParams();
+      if (selectCategory) params.set('category', selectCategory.value);
+      if (selectAge && selectAge.value !== 'all') params.set('age', selectAge.value);
+      if (selectState && selectState.value !== 'all') params.set('state', selectState.value);
+      var q = (searchInput && searchInput.value || '').trim();
+      if (q) params.set('q', q);
+      trackComps('comps_fixed_handoff', selectCategory ? selectCategory.value : '');
+      var qs = params.toString();
+      window.location.assign((root.getAttribute('data-full-page') || '/pages/competitions') + (qs ? '?' + qs : ''));
+    }
     filterSelects.forEach(function (el) {
       if (!el) return;
       el.addEventListener('change', function () {
+        if (fixedCat && el === selectCategory && el.value !== fixedCat) { goToFullPage(); return; }
         releasePromotion();
         applyFilters();
         trackComps('comps_filter_' + el.getAttribute('data-filter'), el.value);
@@ -3076,6 +3258,36 @@
       var url = distinctPicks[idx];
       if (url) el.style.backgroundImage = "url('" + url + "')";
     });
+
+    /* ART SPLASH timing: hold ~500ms, wiggle + fade ~700ms, then remove. A
+       #comp- deep link skips it so the landing is not covered. */
+    var splash = root.querySelector('[data-comps-splash]');
+    if (splash) {
+      var skipSplash = prefersReducedMotion || (window.location.hash || '').indexOf('#comp-') === 0;
+      if (skipSplash) {
+        splash.parentNode.removeChild(splash);
+      } else {
+        /* Wait for the mINion (max ~700ms) so a slow phone never shows a
+           blank card, then hold 500ms, wiggle and fade. */
+        var started = false;
+        var go = function () {
+          if (started) return;
+          started = true;
+          setTimeout(function () { splash.classList.add('is-going'); }, 500);
+          setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 1300);
+        };
+        var sc = splash.querySelector('[data-choice-character]');
+        var scUrl = sc && (sc.style.backgroundImage || '').replace(/^url\(["']?/, '').replace(/["']?\)$/, '');
+        if (scUrl) {
+          var pre = new Image();
+          pre.onload = go;
+          pre.onerror = go;
+          pre.src = scUrl;
+          if (pre.complete) go();
+        }
+        setTimeout(go, 700);
+      }
+    }
 
     /* ------------------------------------------------------------------
        Choice gate transition - on click:
@@ -3251,6 +3463,7 @@
         filterSelects.forEach(function (s) {
           if (s) s.value = 'all';
         });
+        if (fixedCat && selectCategory) selectCategory.value = fixedCat;
         releasePromotion();
         applyFilters();
         trackComps('comps_filter_clear');
@@ -3328,7 +3541,15 @@
       try { id = decodeURIComponent(hash.slice(1)); } catch (e) { id = hash.slice(1); }
       if (id.indexOf('comp-') !== 0) return false;
       var tile = document.getElementById(id);
-      if (!tile || tile.className.indexOf('theinmag-comps__tile') === -1) return false;
+      if (!tile || tile.className.indexOf('theinmag-comps__tile') === -1) {
+        /* One-category page: a comp outside this page's category lives on
+           the full page, so send the link there. */
+        if (fixedCat) {
+          window.location.replace((root.getAttribute('data-full-page') || '/pages/competitions') + '#' + encodeURIComponent(id));
+          return true;
+        }
+        return false;
+      }
 
       /* Clear every filter first so nothing can hide the target, then open
          the stage. A share link has to land on the comp, not on a blank
@@ -3337,6 +3558,7 @@
       filterSelects.forEach(function (s) {
         if (s) s.value = 'all';
       });
+      if (fixedCat && selectCategory) selectCategory.value = fixedCat;
       /* Promote BEFORE applyFilters would not survive - applyFilters wipes
          tile.style.order on its ungrouped pass - so promote first to set
          promotedTile, and let applyFilters re-stamp it at the end. */
@@ -3376,6 +3598,48 @@
       });
       holdStageLanding();
       return true;
+    }
+
+    /* Start-up filters. The art page opens straight onto its own list, no
+       choice gate. The full page honours ?category / age / state / q from the
+       art page hand-off (or any link), skips the gate, and tidies the URL so
+       a copied link stays clean. Only known option values are accepted. */
+    function setIfOption(sel, val) {
+      if (!sel || !val) return false;
+      for (var o = 0; o < sel.options.length; o++) {
+        if (sel.options[o].value === val) { sel.value = val; return true; }
+      }
+      return false;
+    }
+    if (fixedCat) {
+      setIfOption(selectCategory, fixedCat);
+      applyFilters();
+      /* Back button after a hand-off: the browser can restore the select to
+         the other category without firing change. Put it back. */
+      window.addEventListener('pageshow', function () {
+        if (selectCategory && selectCategory.value !== fixedCat) {
+          setIfOption(selectCategory, fixedCat);
+          applyFilters();
+        }
+      });
+    } else {
+      var incoming;
+      try { incoming = new URLSearchParams(window.location.search); } catch (e) { incoming = null; }
+      if (incoming) {
+        var hit = false;
+        if (setIfOption(selectCategory, incoming.get('category'))) hit = true;
+        if (setIfOption(selectAge, incoming.get('age'))) hit = true;
+        if (setIfOption(selectState, incoming.get('state'))) hit = true;
+        var incomingQ = (incoming.get('q') || '').slice(0, 80);
+        if (incomingQ && searchInput) { searchInput.value = incomingQ; hit = true; }
+        if (hit) {
+          applyFilters();
+          root.dataset.choiceState = 'chosen';
+          if (window.history && window.history.replaceState) {
+            try { window.history.replaceState({}, '', window.location.pathname + window.location.hash); } catch (e) { /* keep the params */ }
+          }
+        }
+      }
     }
 
     goToHashTile();
@@ -3728,6 +3992,18 @@
   "tag": "section",
   "class": "theinmag-competitions-section",
   "settings": [
+    {
+      "type": "text",
+      "id": "fixed_category",
+      "label": "One-category page (leave blank on the main page)",
+      "info": "e.g. art. Shows only comps tagged with this category, skips the choice gate, and sends anyone who picks another category to the full page with their filters kept."
+    },
+    {
+      "type": "text",
+      "id": "full_page_url",
+      "label": "Full competitions page URL (one-category pages only)",
+      "default": "/pages/competitions"
+    },
     {
       "type": "header",
       "content": "Choice gate (quiz screen)"
