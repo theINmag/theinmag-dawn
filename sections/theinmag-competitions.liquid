@@ -746,6 +746,22 @@
           </div>
         </aside>
 
+        {%- comment -%} MISSED-A-COMP CARD under top picks (Ryan, 1 Dec 2026: "let's get
+        that back, we want people to tell us about comps"). It lived here until it moved
+        into the filter bar in Aug 2026; the filter-bar button stays too. Desktop only
+        (990px up), random mINion from the gate pool. Opens the same suggest form: the
+        modal binds every [data-open-suggest] (querySelectorAll, fixed 16 Aug 2026).
+        fitTopPicks() hides it on screens too short to hold it, so the top pick always
+        wins the space. {%- endcomment -%}
+        <button type="button" class="theinmag-comps__getpub" data-getpub data-open-suggest>
+          <span class="theinmag-comps__getpub-character" data-choice-character aria-hidden="true"></span>
+          <span class="theinmag-comps__getpub-body">
+            <span class="theinmag-comps__getpub-heading">{% if fixed_cat == 'art' %}Know an art comp we've missed?{% else %}Missed a comp?{% endif %}</span>
+            <span class="theinmag-comps__getpub-sub">{% if fixed_cat == 'art' %}Tell us about an art competition for Aussie kids and we'll check it and add it.{% else %}Know a competition for Aussie kids that isn't here? Tell us and we'll check it and add it.{% endif %}</span>
+            <span class="theinmag-comps__featured-cta theinmag-comps__getpub-cta">suggest one <span class="theinmag-comps__arrow">&rarr;</span></span>
+          </span>
+        </button>
+
       </div>
 
     </div>
@@ -2364,6 +2380,56 @@
     box-shadow: 0 3px 0 #D4A02E;
   }
 
+  /* GET PUBLISHED CARD (desktop only, under top picks). */
+  .theinmag-comps__getpub { display: none; }
+  @media (min-width: 990px) {
+    .theinmag-comps__getpub {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex: 0 0 auto;
+      padding: 12px 16px;
+      background-color: var(--comps-cream);
+      border-radius: 22px;
+      box-shadow: 0 6px 24px rgba(123, 79, 158, 0.16);
+      color: var(--comps-cream-dark);
+      text-decoration: none;
+      border: 0;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      width: 100%;
+      transform: rotate(-1deg);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+    }
+    .theinmag-comps__getpub:hover,
+    .theinmag-comps__getpub:focus-visible {
+      transform: rotate(0deg) scale(1.02);
+      box-shadow: 0 8px 32px rgba(123, 79, 158, 0.22);
+      outline: none;
+    }
+    .theinmag-comps__getpub:focus-visible { box-shadow: 0 0 0 3px var(--comps-purple-dark), 0 8px 32px rgba(123, 79, 158, 0.22); }
+    .theinmag-comps__getpub-character {
+      flex: 0 0 auto;
+      width: 84px;
+      height: 84px;
+      background-size: contain;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    .theinmag-comps__getpub-body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+    .theinmag-comps__getpub-heading {
+      font-family: var(--font-heading, 'Post Regular', Georgia, serif);
+      font-size: clamp(18px, 1.4vw, 22px);
+      line-height: 1.1;
+    }
+    .theinmag-comps__getpub-sub { font-size: 13px; line-height: 1.4; opacity: 0.82; }
+    .theinmag-comps__getpub-cta { margin-top: 2px; font-size: 14px; padding: 6px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theinmag-comps__getpub { transition: none; transform: none; }
+  }
+
   /* ================================================================
      Missed-a-comp card - two copies render in markup:
        --desktop: sits inside the right column under the top-pick
@@ -3632,7 +3698,19 @@
       var covers = root.querySelectorAll('.theinmag-comps__featured-cover');
       covers.forEach(function (c) { c.style.height = ''; c.style.minHeight = ''; });
       root.classList.remove('is-tight');
+      var getpub = root.querySelector('[data-getpub]');
+      if (getpub) getpub.style.display = '';
       if (window.innerWidth < 990) return;
+      /* The missed-a-comp card only stays if it fits whole; the top pick
+         always wins the space. */
+      if (getpub) {
+        var gp = getpub.parentElement, gclip = null;
+        while (gp && gp !== root.parentElement) {
+          if (window.getComputedStyle(gp).overflowY !== 'visible') { gclip = gp.getBoundingClientRect(); break; }
+          gp = gp.parentElement;
+        }
+        if (gclip && getpub.getBoundingClientRect().bottom > gclip.bottom - 4) getpub.style.display = 'none';
+      }
       var cards = root.querySelectorAll('.theinmag-comps__featured-card');
       var worstCut = function () {
         var worst = 0;
@@ -3659,6 +3737,8 @@
       /* Last resort on very short screens: trim the blurb to two lines. */
       if (worstCut() > 0) root.classList.add('is-tight');
     }
+    var getpubLink = root.querySelector('[data-getpub]');
+    if (getpubLink) getpubLink.addEventListener('click', function () { trackComps('comps_missed_card_click', fixedCat || 'all'); });
     var fitTimer = null;
     window.addEventListener('resize', function () {
       clearTimeout(fitTimer);
