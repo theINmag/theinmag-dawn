@@ -749,18 +749,15 @@
         {%- comment -%} MISSED-A-COMP CARD under top picks (Ryan, 1 Dec 2026: "let's get
         that back, we want people to tell us about comps"). It lived here until it moved
         into the filter bar in Aug 2026; the filter-bar button stays too. Desktop only
-        (990px up), random mINion from the gate pool. Opens the same suggest form: the
+        (990px up), rebuilt in the ORIGINAL stamp style (square corners, purple offset
+        shadow) on Ryan's note that the first rebuild looked nothing like it. Opens the same suggest form: the
         modal binds every [data-open-suggest] (querySelectorAll, fixed 16 Aug 2026).
         fitTopPicks() hides it on screens too short to hold it, so the top pick always
         wins the space. {%- endcomment -%}
-        <button type="button" class="theinmag-comps__getpub" data-getpub data-open-suggest>
-          <span class="theinmag-comps__getpub-character" data-choice-character aria-hidden="true"></span>
-          <span class="theinmag-comps__getpub-body">
-            <span class="theinmag-comps__getpub-heading">{% if fixed_cat == 'art' %}Missed an art comp?{% else %}Missed a comp?{% endif %}</span>
-            <span class="theinmag-comps__getpub-sub">{% if fixed_cat == 'art' %}Tell us about an art competition for Aussie kids and we'll check it and add it.{% else %}Know a competition for Aussie kids that isn't here? Tell us and we'll check it and add it.{% endif %}</span>
-            <span class="theinmag-comps__featured-cta theinmag-comps__getpub-cta">suggest one <span class="theinmag-comps__arrow">&rarr;</span></span>
-          </span>
-        </button>
+        <div class="theinmag-comps__missed-stamp is-deciding" data-getpub>
+          <p class="theinmag-comps__missed-stamp-copy">{% if fixed_cat == 'art' %}missed an art comp?{% else %}missed a comp?{% endif %}</p>
+          <button type="button" class="theinmag-comps__missed-btn" data-open-suggest>suggest one</button>
+        </div>
 
       </div>
 
@@ -892,7 +889,7 @@
              notification subject, so this is the first line of the email body after
              Country Code ("Form: Competition suggestion"). Pat's inbox routing matches it. {%- endcomment -%}
           <input type="hidden" name="contact[Form]" value="Competition suggestion">
-          <p class="theinmag-comps__modal-copy">{{ section.settings.modal_copy | default: 'Adults only. Send the details and we will check it before it goes on the board.' }}</p>
+          <p class="theinmag-comps__modal-copy">{{ section.settings.modal_copy | default: 'Adults only. Fill in as much or as little as you want, and we will check it before it goes on the board.' }}</p>
 
           {%- if form.errors -%}
             <span data-suggest-error hidden></span>
@@ -903,11 +900,11 @@
 
           <label class="theinmag-comps__modal-field">
             <span>competition name</span>
-            <input type="text" name="contact[Competition name]" required>
+            <input type="text" name="contact[Competition name]" data-suggest-name>
           </label>
           <label class="theinmag-comps__modal-field">
             <span>competition website</span>
-            <input type="url" name="contact[Competition website]" required placeholder="https://">
+            <input type="text" inputmode="url" name="contact[Competition website]" data-suggest-site placeholder="website or link">
           </label>
           <div class="theinmag-comps__modal-row">
             <label class="theinmag-comps__modal-field">
@@ -932,10 +929,10 @@
           </div>
           <label class="theinmag-comps__modal-field">
             <span>your name (adult)</span>
-            <input type="text" name="contact[name]" required>
+            <input type="text" name="contact[name]">
           </label>
           <label class="theinmag-comps__modal-field">
-            <span>your email (adult)</span>
+            <span>your email (adult, so we can reply)</span>
             <input type="email" name="contact[email]" required>
           </label>
 
@@ -2380,54 +2377,40 @@
     box-shadow: 0 3px 0 #D4A02E;
   }
 
-  /* GET PUBLISHED CARD (desktop only, under top picks). */
-  .theinmag-comps__getpub { display: none; }
+  /* MISSED-A-COMP STAMP (desktop only, under top picks). The original
+     May 2026 design restored 1 Dec 2026: sharp corners + offset purple
+     shadow for a stamp / sticky-note feel, narrower than the cards, centred.
+     Starts hidden (.is-deciding) until fonts and images have settled, then
+     fitTopPicks() decides once whether it fits whole, so it never flickers. */
+  .theinmag-comps__missed-stamp { display: none; }
   @media (min-width: 990px) {
-    .theinmag-comps__getpub {
+    .theinmag-comps__missed-stamp {
+      flex: 0 0 auto;
       display: flex;
       align-items: center;
-      gap: 12px;
-      flex: 0 0 auto;
-      padding: 8px 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: clamp(8px, 1.4vw, 14px);
+      max-width: 320px;
+      width: max-content;
+      margin: 0 auto;
+      padding: clamp(10px, 1.2vw, 14px) clamp(12px, 1.4vw, 18px);
       background-color: var(--comps-cream);
-      border-radius: 22px;
-      box-shadow: 0 6px 24px rgba(123, 79, 158, 0.16);
-      color: var(--comps-cream-dark);
-      text-decoration: none;
-      border: 0;
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-      width: 100%;
-      transform: rotate(-1deg);
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+      border-radius: 0;
+      border: 1.5px solid var(--comps-cream-dark);
+      box-shadow: 5px 5px 0 var(--comps-purple-dark);
+      text-align: center;
+      transition: opacity 0.25s ease;
     }
-    .theinmag-comps__getpub:hover,
-    .theinmag-comps__getpub:focus-visible {
-      transform: rotate(0deg) scale(1.02);
-      box-shadow: 0 8px 32px rgba(123, 79, 158, 0.22);
-      outline: none;
-    }
-    .theinmag-comps__getpub:focus-visible { box-shadow: 0 0 0 3px var(--comps-purple-dark), 0 8px 32px rgba(123, 79, 158, 0.22); }
-    .theinmag-comps__getpub-character {
-      flex: 0 0 auto;
-      width: 72px;
-      height: 72px;
-      background-size: contain;
-      background-position: center;
-      background-repeat: no-repeat;
-    }
-    .theinmag-comps__getpub-body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
-    .theinmag-comps__getpub-heading {
-      font-family: var(--font-heading, 'Post Regular', Georgia, serif);
-      font-size: clamp(18px, 1.4vw, 22px);
-      line-height: 1.1;
-    }
-    .theinmag-comps__getpub-sub { font-size: 13px; line-height: 1.35; opacity: 0.82; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .theinmag-comps__getpub-cta { margin-top: 2px; font-size: 14px; padding: 6px 14px; }
+    .theinmag-comps__missed-stamp.is-deciding { visibility: hidden; opacity: 0; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .theinmag-comps__getpub { transition: none; transform: none; }
+  .theinmag-comps__missed-stamp-copy {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--comps-cream-dark);
+    opacity: 0.85;
   }
 
   /* ================================================================
@@ -3738,15 +3721,27 @@
       if (worstCut() > 0) root.classList.add('is-tight');
     }
     var getpubLink = root.querySelector('[data-getpub]');
-    if (getpubLink) getpubLink.addEventListener('click', function () { trackComps('comps_missed_card_click', fixedCat || 'all'); });
+    if (getpubLink) getpubLink.addEventListener('click', function () { trackComps('comps_missed_stamp_click', fixedCat || 'all'); });
     var fitTimer = null;
     window.addEventListener('resize', function () {
       clearTimeout(fitTimer);
       fitTimer = setTimeout(fitTopPicks, 150);
     });
     fitTopPicks();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTopPicks);
-    window.addEventListener('load', fitTopPicks);
+    /* Decide the stamp ONCE fonts and images have settled (a late font made
+       it appear, then vanish), then reveal it. Max wait 3s. */
+    var settled = [];
+    if (document.fonts && document.fonts.ready) settled.push(document.fonts.ready);
+    if (document.readyState !== 'complete') settled.push(new Promise(function (r) { window.addEventListener('load', r); }));
+    var revealStamp = function () {
+      fitTopPicks();
+      var st = root.querySelector('[data-getpub]');
+      if (st) st.classList.remove('is-deciding');
+    };
+    Promise.race([
+      Promise.all(settled),
+      new Promise(function (r) { setTimeout(r, 3000); })
+    ]).then(revealStamp, revealStamp);
 
     /* Start-up filters. The art page opens straight onto its own list, no
        choice gate. The full page honours ?category / age / state / q from the
@@ -4056,6 +4051,20 @@
         var tooFast = modalOpenedAt && (Date.now() - modalOpenedAt) < 2000;
         if ((pot && pot.value) || tooFast) {
           e.preventDefault();
+          return;
+        }
+        /* Fill in as much or as little as you want (Ryan, 1 Dec 2026): only
+           the email is required (Shopify needs it to send, we need it to
+           reply), plus at least a name OR a link so it is not blank. */
+        var nm = suggestForm.querySelector('[data-suggest-name]');
+        var site = suggestForm.querySelector('[data-suggest-site]');
+        if (nm && site && !nm.value.trim() && !site.value.trim()) {
+          e.preventDefault();
+          nm.setCustomValidity('Pop in the competition name or a link, whichever you have.');
+          nm.reportValidity();
+          var clear = function () { nm.setCustomValidity(''); };
+          nm.addEventListener('input', clear, { once: true });
+          site.addEventListener('input', clear, { once: true });
         }
       });
     }
@@ -4218,7 +4227,7 @@
       "type": "textarea",
       "id": "modal_copy",
       "label": "Modal subtitle",
-      "default": "Adults only. Send the details and we'll check it before it goes on the board."
+      "default": "Adults only. Fill in as much or as little as you want, and we'll check it before it goes on the board."
     },
     {
       "type": "header",
