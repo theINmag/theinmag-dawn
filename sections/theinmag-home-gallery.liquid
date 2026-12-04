@@ -279,6 +279,27 @@
         if (pv) pv.addEventListener('click', function () { rvStop(); showReview(at - 1); });
         if (nx) nx.addEventListener('click', function () { rvStop(); showReview(at + 1); });
         dots.forEach(function (d, k) { d.addEventListener('click', function () { rvStop(); showReview(k); }); });
+        /* Swipe a finger across the card, or two fingers on a trackpad, same as the wall. */
+        var sx = null, sy = null;
+        rv.addEventListener('touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+        rv.addEventListener('touchend', function (e) {
+          if (sx === null) return;
+          var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+          sx = null;
+          if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+          rvStop(); showReview(at + (dx < 0 ? 1 : -1));
+        }, { passive: true });
+        var wheelLock = 0, wheelSum = 0;
+        rv.addEventListener('wheel', function (e) {
+          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+          e.preventDefault();
+          var now = Date.now();
+          if (now < wheelLock) return;
+          wheelSum += e.deltaX;
+          if (Math.abs(wheelSum) < 50) return;
+          rvStop(); showReview(at + (wheelSum > 0 ? 1 : -1));
+          wheelSum = 0; wheelLock = now + 600;
+        }, { passive: false });
         rv.addEventListener('pointerenter', function () { rvHeld = true; clearInterval(rvTimer); });
         rv.addEventListener('pointerleave', function () { rvHeld = false; rvPlay(); });
         rv.addEventListener('focusin', function () { rvHeld = true; clearInterval(rvTimer); });
@@ -703,7 +724,7 @@
   .theinmag-home-gallery .theinmag-home-gallery__cta { font-size: 20px; padding: 15px 30px; cursor: pointer; }
   .theinmag-home-gallery__in { font-size: 1.3em; line-height: 0.8; }
   .theinmag-home-gallery__reviews { width: 100%; max-width: 460px; }
-  .theinmag-home-gallery__reviews-stack { display: grid; }
+  .theinmag-home-gallery__reviews-stack { display: grid; touch-action: pan-y; }
   .theinmag-home-gallery__review {
     grid-area: 1 / 1;
     margin: 0;
@@ -798,9 +819,18 @@
     .theinmag-home-gallery__piece--photo .theinmag-home-gallery__mat { padding: 12px 12px 34px; }
     .theinmag-home-gallery__mag { font-size: 14px; }
     .theinmag-home-gallery__credit { font-size: 15px; }
-    .theinmag-home-gallery__foot { flex-direction: row; align-items: center; justify-content: space-between; gap: 32px; }
+    /* Review centred under the wall. Tablets: button centred below it. */
+    .theinmag-home-gallery__foot { align-items: center; gap: 22px; padding-top: 18px; }
+    .theinmag-home-gallery__foot-main { order: 2; }
+    .theinmag-home-gallery__reviews { max-width: 600px; }
     .theinmag-home-gallery__choices { gap: 14px; }
     .theinmag-home-gallery__choices { grid-template-columns: 1fr 1fr; }
+  }
+  /* Wide screens: review stays dead centre, the button sits to its right on the card's bottom edge (the arrows row is 50px tall). */
+  @media (min-width: 1200px) {
+    .theinmag-home-gallery__foot { display: grid; grid-template-columns: 1fr minmax(0, 600px) 1fr; align-items: end; gap: 0 clamp(28px, 3vw, 48px); }
+    .theinmag-home-gallery__reviews { grid-column: 2; grid-row: 1; }
+    .theinmag-home-gallery__foot-main { grid-column: 3; grid-row: 1; justify-self: start; margin-bottom: 50px; }
   }
   @media (min-width: 990px) {
     .theinmag-home-gallery__nav { top: calc(46px + var(--nav-y, 190px)); width: 48px; height: 48px; margin-top: -24px; font-size: 20px; }
@@ -816,6 +846,17 @@
     .theinmag-home-gallery__track { --gh: clamp(200px, 40vh, 300px); }
     .theinmag-home-gallery__nav { --nav-y: 140px; }
   }
+  /* When the gallery sits straight under the mission panel (homepage),
+     the two sandy panels join into one: no cream strip between them,
+     and the gap before the next section moves to the gallery's foot. */
+  .theinmag-mission-section:has(+ .theinmag-home-gallery-section) .theinmag-mission { padding-bottom: 0; }
+  .theinmag-mission-section:has(+ .theinmag-home-gallery-section) .theinmag-mission__panel { padding-bottom: clamp(20px, 3vw, 32px); }
+  .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery { padding-bottom: 48px; margin-top: -1px; }
+  /* No glow on the pair, so nothing can show as a line across the join; the gallery panel laps 3px over it. */
+  .theinmag-mission-section:has(+ .theinmag-home-gallery-section) .theinmag-mission__panel { box-shadow: none; }
+  .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery__panel { box-shadow: 0 -3px 0 #FCDDB8; }
+  .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery__panel { padding-top: clamp(28px, 4vw, 44px); }
+
   @media (prefers-reduced-motion: reduce) {
     .theinmag-home-gallery__piece, .theinmag-home-gallery__review { transition: none; }
     .theinmag-home-gallery__tile.is-flip { animation: none; }

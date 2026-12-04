@@ -189,7 +189,38 @@
       {%- endfor -%}
     </ul>
 
-    {%- if section.settings.social_proof_text != blank -%}
+    {%- assign proof_count = section.settings.count | default: 0 | plus: 0 -%}
+    {%- if proof_count > 0 -%}
+      {%- comment -%} Two numbers side by side: creations sent in (flip tiles, left) and the stamp (right). Stacks on phones. {%- endcomment -%}
+      <div class="theinmag-mission__proof">
+        {%- liquid
+          assign digits = proof_count | append: ''
+          assign len = digits | size
+        -%}
+        <div class="theinmag-mission__count" data-mission-count="{{ proof_count }}">
+          <p class="theinmag-mission__count-line">
+            <span class="theinmag-mission__tiles" data-mission-tiles aria-hidden="true">
+              {%- for i in (1..len) -%}
+                {%- assign left = len | minus: forloop.index0 -%}
+                {%- assign m = left | modulo: 3 -%}
+                {%- if forloop.index0 > 0 and m == 0 -%}<span class="theinmag-mission__tile theinmag-mission__tile--comma">,</span>{%- endif -%}
+                <span class="theinmag-mission__tile">{{ digits | slice: forloop.index0, 1 }}</span>
+              {%- endfor -%}
+            </span>
+            <span class="visually-hidden">{{ proof_count }}</span>
+            <span class="theinmag-mission__count-word">{{ section.settings.count_word }}</span>
+          </p>
+          {%- if section.settings.count_label != blank -%}
+            <p class="theinmag-mission__count-label">{{ section.settings.count_label }}</p>
+          {%- endif -%}
+        </div>
+        {%- if section.settings.social_proof_text != blank -%}
+          <p class="theinmag-mission__social-proof">
+            <span class="theinmag-mission__social-proof-stamp">{{ section.settings.social_proof_text }}</span>
+          </p>
+        {%- endif -%}
+      </div>
+    {%- elsif section.settings.social_proof_text != blank -%}
       <p class="theinmag-mission__social-proof">
         <span class="theinmag-mission__social-proof-stamp">{{ section.settings.social_proof_text }}</span>
       </p>
@@ -523,6 +554,80 @@
     vertical-align: -0.12em;
     display: inline-block;
     color: inherit;
+  }
+
+
+  /* ================================================================
+     Two numbers under the products: the creations count on flip tiles
+     (left) and the cream stamp (right). Lines up with the outer edges
+     of the product row. Stacks and centres on phones.
+     ================================================================ */
+
+  .theinmag-mission__proof {
+    max-width: 1200px;
+    margin: clamp(28px, 4vw, 48px) auto 0;
+    padding: 0 var(--space-md);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    text-align: center;
+  }
+  .theinmag-mission__proof .theinmag-mission__social-proof { margin: 0; padding: 0; }
+  .theinmag-mission__count { color: var(--color-inky-purple-navy, #2A1F3D); }
+  .theinmag-mission__count-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 14px;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(32px, 4.2vw, 46px);
+    line-height: 1;
+  }
+  .theinmag-mission__tiles { display: inline-flex; align-items: flex-end; gap: 4px; perspective: 400px; }
+  .theinmag-mission__tile {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 0.82em;
+    height: 1.3em;
+    padding-top: 0.06em;
+    background-color: var(--color-cream, #FBF6EA);
+    border-radius: 0.14em;
+    box-shadow: 0 1px 2px rgba(42, 31, 61, 0.2), 0 6px 14px rgba(123, 79, 158, 0.2);
+    font-variant-numeric: tabular-nums;
+    transform-origin: 50% 50%;
+    backface-visibility: hidden;
+  }
+  .theinmag-mission__tile::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 1px;
+    background-color: rgba(42, 31, 61, 0.16);
+  }
+  .theinmag-mission__tile--comma { width: auto; height: auto; padding: 0; background: none; box-shadow: none; align-self: flex-end; }
+  .theinmag-mission__tile--comma::after { display: none; }
+  .theinmag-mission__tile.is-flip { animation: theinmag-mission-flip 0.16s ease-out; }
+  @keyframes theinmag-mission-flip {
+    0% { transform: rotateX(-88deg); filter: brightness(0.82); }
+    100% { transform: rotateX(0); filter: none; }
+  }
+  .theinmag-mission__count-label { margin: 10px 0 0; font-family: var(--font-body, 'Inter', system-ui, sans-serif); font-size: clamp(14px, 1.5vw, 17px); line-height: 1.35; }
+
+  @media (min-width: 990px) {
+    .theinmag-mission__count { flex: none; }
+    .theinmag-mission__proof .theinmag-mission__social-proof { min-width: 0; }
+    .theinmag-mission__proof { flex-direction: row; justify-content: space-between; gap: 24px; text-align: left; }
+    .theinmag-mission__count-line { justify-content: flex-start; }
+    .theinmag-mission__proof .theinmag-mission__social-proof { text-align: right; }
+    .theinmag-mission__proof .theinmag-mission__social-proof-stamp { font-size: clamp(14px, 1.25vw, 17px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theinmag-mission__tile.is-flip { animation: none; }
   }
 
 
@@ -871,6 +976,46 @@
     }
 
     /* ----------------------------------------------------------------
+       The creations count: every tile flicks through numbers at once,
+       then they land left to right. About a second, once, on first view.
+       ---------------------------------------------------------------- */
+    const box = root.querySelector('[data-mission-count]');
+    if (box && !reducedMotion && 'IntersectionObserver' in window) {
+      const kids = box.querySelector('[data-mission-tiles]').children;
+      const str = Array.prototype.map.call(kids, function (k) { return k.textContent; }).join('');
+      let digits = 0;
+      for (let d = 0; d < str.length; d++) if (str.charAt(d) !== ',') digits++;
+      const spin = function () {
+        const t0 = Date.now();
+        let n = 0;
+        const step = function () {
+          const el = Date.now() - t0;
+          let seen = 0, left = 0;
+          n++;
+          for (let k = 0; k < str.length; k++) {
+            const ch = str.charAt(k);
+            if (ch === ',') continue;
+            const landAt = 520 + seen * (480 / Math.max(digits - 1, 1));
+            seen++;
+            const want = el >= landAt ? ch : String((parseInt(ch, 10) + n + k * 3) % 10);
+            if (el < landAt) left++;
+            if (kids[k].textContent === want) continue;
+            kids[k].textContent = want;
+            kids[k].classList.remove('is-flip'); void kids[k].offsetWidth; kids[k].classList.add('is-flip');
+          }
+          if (left) setTimeout(step, 70);
+        };
+        step();
+      };
+      const io = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        io.disconnect();
+        spin();
+      }, { threshold: 0.8 });
+      io.observe(box);
+    }
+
+    /* ----------------------------------------------------------------
        Character image fill + scroll-pop now handled by the sitewide
        theinmag-character-pool snippet (rendered at the top of this
        section). Removed in the May 10 2026 sitewide retrofit so all
@@ -902,6 +1047,24 @@
       "label": "Stamp text",
       "default": "<strong>20,000+</strong> magazines in Aussie kids' hands. <strong>And counting.</strong>",
       "info": "Cream banner above the products row. Wrap any words you want lifted into Post Regular in <strong>...</strong> tags. Leave blank to hide."
+    },
+    {
+      "type": "number",
+      "id": "count",
+      "label": "Creations sent in (true figure)",
+      "info": "Shows on flip tiles beside the stamp. Leave empty to hide."
+    },
+    {
+      "type": "text",
+      "id": "count_word",
+      "label": "Word beside the tiles",
+      "default": "creations"
+    },
+    {
+      "type": "text",
+      "id": "count_label",
+      "label": "Line under the tiles",
+      "default": "sent in by kids all around Australia"
     },
     {
       "type": "header",
