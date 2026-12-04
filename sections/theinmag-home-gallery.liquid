@@ -422,6 +422,8 @@
 
       function start() {
         hang();
+        /* Phones hang fewer pieces, so count again after the wall is hung. */
+        n = originals.length;
         build();
         /* Hold the first few pictures back from lazy loading: they are
            the ones on screen when the wall scrolls into view. */

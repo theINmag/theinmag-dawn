@@ -10,22 +10,93 @@
 {
   "sections": {
     "theinmag_hero": {
-      "type": "theinmag-hero",
+      "type": "theinmag-home-hero",
       "settings": {
         "headline": "The magazine\nfor creative kids",
-        "emphasis_word": "creative",
+        "emphasis": "creative",
         "subhead": "Where Aussie kids get published - no ads, just creativity",
         "cta_primary_label": "Grab a membership",
         "cta_primary_link": "/products/membership",
-        "cta_secondary_label": "Send IN content",
+        "cta_secondary_label": "Send in a creation",
         "cta_secondary_link": "/pages/send-in",
-        "image_left": "shopify://shop_images/HERO_kid-reading-mag.jpg",
-        "image_right": "shopify://shop_images/HERO_kid-creation-art.jpg",
-        "show_trust_bar": false,
-        "trust_1": "Printed sustainably in Australia",
-        "trust_2": "100% kid-created",
-        "trust_3": "Always ad-free",
-        "trust_4": "Tri-annual"
+        "show_rating": true,
+        "video_url": "home-hero-phone-v4.mp4",
+        "poster_url": "home-hero-phone-poster-v4.jpg",
+        "video_wide_url": "home-hero-wide-v4.mp4",
+        "poster_wide_url": "home-hero-wide-poster-v4.jpg"
+      }
+    },
+    "home_gallery": {
+      "type": "theinmag-home-gallery",
+      "blocks": {
+        "rv1": {
+          "type": "review",
+          "settings": {
+            "body": "My daughter loved it! She enjoyed filing in all the bits and pieces. Added bonus, her minion was featured in the issue!",
+            "name": "Sophie",
+            "context": "her daughter was published"
+          }
+        },
+        "rv2": {
+          "type": "review",
+          "settings": {
+            "body": "My twins LOVE this magazine and having a subscription to physical media is such a cool thing for them to look forward to.",
+            "name": "Chris",
+            "context": ""
+          }
+        },
+        "rv3": {
+          "type": "review",
+          "settings": {
+            "body": "I subscribed to the mag as a present for my granddaughters, who are 8 and 10 years old.  They love them and their parents love the fact that the girls love them and spend time reading and creating some fine art. xx",
+            "name": "Rosemarie P.",
+            "context": "A present for two granddaughters"
+          }
+        },
+        "rv4": {
+          "type": "review",
+          "settings": {
+            "body": "My grandson loved the mag and opportunities for drawing as he loves illustrating from his imagination & this mag is full of great ideas🌺",
+            "name": "Dale",
+            "context": "For a grandson"
+          }
+        },
+        "rv5": {
+          "type": "review",
+          "settings": {
+            "body": "I just love your magazine - I have just signed up for a 12 month subscription for my granddaughter. So exciting for her to receive something in her name!",
+            "name": "Gael J.",
+            "context": "For a granddaughter"
+          }
+        }
+      },
+      "block_order": [
+        "rv1",
+        "rv2",
+        "rv3",
+        "rv4",
+        "rv5"
+      ],
+      "settings": {
+        "heading_lead": "Take a squizz at some",
+        "heading_swipe": "published creations",
+        "lede": "Art, stories, comics, clay... anything they can imagine! Every creation here was sent in by a kid and published in the mag.",
+        "interval": 3,
+        "count": 7599,
+        "count_label": "sent in by kids all around Australia",
+        "count_url": "",
+        "cta_label": "Get involved",
+        "dialog_title": "Two ways to get involved",
+        "choice_1_title": "Get it in the letterbox",
+        "choice_1_text": "A real magazine with their name on the envelope, full of creations by kids their age.",
+        "choice_1_button": "Grab a membership",
+        "choice_1_link": "/products/membership",
+        "choice_2_title": "Get published",
+        "choice_2_text": "Send in a drawing, a story, a puzzle, anything they have made. It is free to send in.",
+        "choice_2_button": "Send in a creation",
+        "choice_2_link": "/pages/send-in",
+        "count_word": "creations",
+        "review_interval": 6.5
       }
     },
     "theinmag_mission": {
@@ -289,53 +360,109 @@
       }
     },
     "theinmag_reviews": {
-      "type": "theinmag-reviews",
+      "type": "theinmag-gift-reviews",
       "blocks": {
-        "review-1": {
+        "r9": {
           "type": "review",
           "settings": {
-            "rating": 5,
-            "body": "[PLACEHOLDER - hospital story] We took theINmag into the kids' ward when our daughter was admitted. She picked out the 'Send IN your creation' page and we drew at her bedside for hours. By the time we left she'd filled half a notebook.",
-            "name": "Anna [TBD]",
-            "location": "mum of 2, Brisbane QLD [TBD]"
+            "body": "My twins LOVE this magazine and having a subscription to physical media is such a cool thing for them to look forward to.",
+            "name": "Chris",
+            "context": ""
           }
         },
-        "review-2": {
+        "r2": {
           "type": "review",
           "settings": {
-            "rating": 5,
-            "body": "[PLACEHOLDER - Trent the teacher] I run an after-school art club for grades 3-6. theINmag is the only resource I've found that genuinely shows kids what's possible without being preachy. The kids fight over who gets to flip through it next.",
-            "name": "Trent [TBD]",
-            "location": "primary teacher, Bendigo VIC [TBD]"
+            "body": "The best idea for my daughter’s birthday - she absolutely loves it and can’t wait for the next one! Such a brilliant idea, thank you",
+            "name": "Pippa B.",
+            "context": "A birthday gift for a daughter"
           }
         },
-        "review-3": {
+        "r5": {
           "type": "review",
           "settings": {
-            "rating": 5,
-            "body": "[PLACEHOLDER - mum whose son found his picture] He flipped to page 47, saw his drawing, and just went 'Mum. MUM. That's mine.' I've never seen him so proud.",
-            "name": "Jess [TBD]",
-            "location": "mum of 1, Adelaide SA [TBD]",
-            "video_url": "https://cdn.shopify.com/videos/c/o/v/669c67d2fb5e4eb58c229cc21a6698de.mp4"
+            "body": "I subscribed to the mag as a present for my granddaughters, who are 8 and 10 years old.  They love them and their parents love the fact that the girls love them and spend time reading and creating some fine art. xx",
+            "name": "Rosemarie P.",
+            "context": "A present for two granddaughters"
+          }
+        },
+        "r6": {
+          "type": "review",
+          "settings": {
+            "body": "My grandson loved the mag and opportunities for drawing as he loves illustrating from his imagination & this mag is full of great ideas🌺",
+            "name": "Dale",
+            "context": "For a grandson"
+          }
+        },
+        "r1": {
+          "type": "review",
+          "settings": {
+            "body": "The subscription was purchased for my grandson for his 7th birthday. He was so excited as he loves arts and crafts.",
+            "name": "Julie C.",
+            "context": "A 7th birthday gift for a grandson"
+          }
+        },
+        "r3": {
+          "type": "review",
+          "settings": {
+            "body": "I just love your magazine - I have just signed up for a 12 month subscription for my granddaughter. So exciting for her to receive something in her name!",
+            "name": "Gael J.",
+            "context": "For a granddaughter"
+          }
+        },
+        "r7": {
+          "type": "review",
+          "settings": {
+            "body": "My granddaughter loved it, the stories, just everything, loves getting it in the mail..",
+            "name": "Anonymous",
+            "context": "For a granddaughter"
           }
         }
       },
       "block_order": [
-        "review-1",
-        "review-2",
-        "review-3"
+        "r9",
+        "r2",
+        "r5",
+        "r6",
+        "r1",
+        "r3",
+        "r7"
       ],
       "settings": {
-        "heading": "",
-        "use_judgeme_widget": false,
-        "aggregate_rating": 5,
-        "review_count": 0,
-        "show_count_threshold": 100,
-        "show_cta": true,
-        "cta_label": "Read all reviews",
-        "cta_link": "/pages/reviews",
-        "padding_top": 0,
-        "padding_bottom": 32
+        "heading": "What families say",
+        "emphasis": "families",
+        "show_aggregate": true,
+        "all_label": "Read every review",
+        "interval": 4.5,
+        "padding_top": 56,
+        "padding_bottom": 48
+      }
+    },
+    "latest_videos": {
+      "type": "theinmag-video-row",
+      "settings": {
+        "show": "all",
+        "limit": 3,
+        "mobile_limit": 2,
+        "exclude_current": false,
+        "logo": "none",
+        "logo_filename": "",
+        "heading": "You can take the teacher out of the classroom...",
+        "intro": "We're passionate about getting kids IN task with interest-led learning. Here's where we share some rich open tasks you can use tomorrow.",
+        "intro_2": "",
+        "link_label": "see every video",
+        "link_url": "/pages/videos",
+        "background": "cream",
+        "anchor": "latest-videos",
+        "preview_as_live": false,
+        "preview_handle": "",
+        "padding_top": 56,
+        "padding_bottom": 64,
+        "decor": false,
+        "bg_image_filename": "teacher_backgroundFAQ.jpg",
+        "bg_colour": "#FFD99B",
+        "bg_wash": 30,
+        "bg_fade": false
       }
     },
     "theinmag_blog_feed": {
@@ -374,7 +501,7 @@
             "excerpt_override": "When your brain is stuck, you don't need a better idea. You need a weirder one. Five places to start.",
             "link_override": "/blogs/field-notes/5-things-to-draw-when-you-dont-know-what-to-draw",
             "fallback_filename": "blog-image-universal-03.jpg",
-            "image_alt": "Half-realistic, half-imagined portrait with everyday objects inside the head, sent IN by Felipe R., age 10, Bendigo VIC."
+            "image_alt": "Half-realistic, half-imagined portrait with everyday objects inside the head, sent in by Ethan, age 10, Bendigo VIC."
           }
         },
         "post-4": {
@@ -430,7 +557,7 @@
           "type": "faq_item",
           "settings": {
             "question": "Will my child's work actually get published?",
-            "answer": "<p>Unfortunately, not every kid who submits gets in.</p><p>We receive thousands of submissions each issue, and around 300 make it into the magazine. Every page of theINmag is filled entirely with creations from real Aussie kids - so when your child submits, they're being seriously considered for the next issue.</p><p>The number one thing we look for? Effort. Personality and heart matter more than technical polish.</p><p>Best tip: encourage them to submit something they're truly proud of.</p>"
+            "answer": "<p>Unfortunately, not every kid who submits gets in.</p><p>We receive thousands of submissions each issue, and around 300 make it into the magazine. Every page of theINmag is filled entirely with creations from real Aussie kids - so when your child submits, they're being seriously considered for an upcoming issue.</p><p>The number one thing we look for? Effort. Personality and heart matter more than technical polish.</p><p>Best tip: encourage them to submit something they're truly proud of.</p>"
           }
         },
         "faq-2": {
@@ -444,7 +571,7 @@
           "type": "faq_item",
           "settings": {
             "question": "How are families actually using it at home?",
-            "answer": "<p>Every family finds their own rhythm.</p><p>Some pull it out after school, flip to a random page, and ask 'what does this make you want to create?' - and the pencils come out.</p><p>Others use it as a screen-free wind-down, a school-holidays ritual, or a bedtime read.</p><p>Plenty of kids just flick through for inspiration, planning what they'll send IN for the next issue.</p><p>However it lands in your home, it tends to spark something.</p>"
+            "answer": "<p>Every family finds their own rhythm.</p><p>Some pull it out after school, flip to a random page, and ask 'what does this make you want to create?' - and the pencils come out.</p><p>Others use it as a screen-free wind-down, a school-holidays ritual, or a bedtime read.</p><p>Plenty of kids just flick through for inspiration, planning what they'll send IN next.</p><p>However it lands in your home, it tends to spark something.</p>"
           }
         },
         "faq-4": {
@@ -483,31 +610,11 @@
       "settings": {
         "featured_issue_handle": "mag11"
       }
-    },
-    "latest_videos": {
-      "type": "theinmag-video-row",
-      "settings": {
-        "show": "latest_each",
-        "limit": 2,
-        "exclude_current": false,
-        "logo": "none",
-        "logo_filename": "",
-        "heading": "Have you seen our newest videos?",
-        "intro": "Free IN task planning sessions and Field Notes for the grown-ups. The newest of each lands here the day it goes live.",
-        "intro_2": "",
-        "link_label": "see every video",
-        "link_url": "/pages/videos",
-        "background": "cream",
-        "anchor": "latest-videos",
-        "preview_as_live": false,
-        "preview_handle": "",
-        "padding_top": 56,
-        "padding_bottom": 64
-      }
     }
   },
   "order": [
     "theinmag_hero",
+    "home_gallery",
     "theinmag_mission",
     "theinmag_press_band",
     "home_flipthrough",
