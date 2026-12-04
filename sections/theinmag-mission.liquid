@@ -540,6 +540,20 @@
     gap: var(--space-lg);
   }
 
+  /* Small tablets held upright (an iPad mini is 744px wide, just under
+     the 750px step): three in a row, not the phone stack (Ryan, 4 Dec). */
+  @media (min-width: 600px) and (max-width: 749px) {
+    .theinmag-mission__products:not(.theinmag-mission__products--4) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 0 12px;
+    }
+    .theinmag-mission__products:not(.theinmag-mission__products--4) .theinmag-mission__product-label { font-size: clamp(11.5px, 1.9vw, 14px); white-space: nowrap; }
+    .theinmag-mission__products:not(.theinmag-mission__products--4) .theinmag-mission__product-meta { padding-left: 10px; padding-right: 10px; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .theinmag-mission__products:not(.theinmag-mission__products--4) .theinmag-mission__product-tagline { font-size: 13px; }
+    .theinmag-mission__products--4 { grid-template-columns: repeat(2, 1fr); }
+  }
+
   @media (min-width: 750px) {
     .theinmag-mission__products {
       padding: 0 var(--space-xl);
