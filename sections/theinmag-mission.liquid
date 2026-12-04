@@ -671,6 +671,16 @@
        Three-card pages are unchanged. */
     .theinmag-mission__products--4 { grid-template-columns: repeat(2, 1fr); }
   }
+  /* Tablets and small laptops, 750 to 1199px (an iPad is 768px wide): the
+     three cards are narrow here, so tighten the gaps, shrink the name so
+     it stays on one line in the photo's blank corner, and stack the
+     price under the tagline (Ryan, 4 Dec). Four-card pages untouched. */
+  @media (min-width: 750px) and (max-width: 1199px) {
+    .theinmag-mission__products:not(.theinmag-mission__products--4) { gap: 16px; padding: 0 var(--space-md); }
+    .theinmag-mission__products:not(.theinmag-mission__products--4) .theinmag-mission__product-label { font-size: clamp(14px, 1.9vw, 20px); white-space: nowrap; top: 12px; left: 12px; right: 12px; }
+    .theinmag-mission__products:not(.theinmag-mission__products--4) .theinmag-mission__product-meta { padding-left: 12px; padding-right: 12px; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .theinmag-mission__products:not(.theinmag-mission__products--4) .theinmag-mission__product-tagline { font-size: 13px; }
+  }
   @media (min-width: 1200px) {
     .theinmag-mission__products--4 {
       grid-template-columns: repeat(4, 1fr);
