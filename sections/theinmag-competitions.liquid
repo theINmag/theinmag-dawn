@@ -225,6 +225,7 @@
   data-choice-state="{% if fixed_cat != blank %}chosen{% else %}choosing{% endif %}"
   {%- if fixed_cat != blank %} data-fixed-category="{{ fixed_cat | escape }}" data-full-page="{{ section.settings.full_page_url | default: '/pages/competitions' | escape }}"{% endif %}
   data-comp-count="{{ comp_size }}"
+  data-render-date="{{ 'now' | date: '%Y-%m-%d' }}"
   aria-labelledby="theinmag-comps-h1"
   style="--comps-bg: url('{{ bg_url }}');"
   {{ character_attrs }}
@@ -471,6 +472,27 @@
             {%- assign idx = item | plus: 0 -%}
             {%- assign id = comp_ids[idx] -%}
             {%- assign tile_state = comp_live_states[idx] -%}
+            {%- comment -%}
+              DAY-CORRECT BADGES (2 Dec 2026). The ISO dates ride on the tile so
+              the script at the foot can set the badge from the visitor's own
+              day (see "Day-correct badges" there). data-opens is only written
+              when the build holds a real organiser opening date: for an
+              opens-soon or later row whose meta line starts "opens ", the
+              build's start date IS that opening date (meta_line_for and
+              start_date_for both read "Opens 2026" first). Any other row's
+              start date can be a last-verified date, so it is left off.
+            {%- endcomment -%}
+            {%- liquid
+              assign tile_closes = comp_expiry_dates[idx]
+              assign tile_opens = ''
+              if tile_state == 'opens-soon' or tile_state == 'later'
+                assign meta_head = comp_meta_lines[idx] | slice: 0, 6
+                assign start_head = comp_start_dates[idx] | slice: 0, 2
+                if meta_head == 'opens ' and start_head == '20' and comp_start_dates[idx].size == 10
+                  assign tile_opens = comp_start_dates[idx]
+                endif
+              endif
+            -%}
             {%- assign is_ours = false -%}
             {%- if id == 'theinmag-send-in' -%}{%- assign is_ours = true -%}{%- endif -%}
             {%- comment -%}
@@ -507,6 +529,8 @@
               data-tags="{{ comp_tags[idx] }}"
               data-search="{{ comp_search_blobs[idx] | escape }}"
               data-state="{{ tile_state }}"
+              {%- if tile_closes != blank %} data-closes="{{ tile_closes }}" data-expired-label="{{ comp_expired_state_labels[idx] | escape }}" data-expired-meta="{{ comp_expired_meta_lines[idx] | escape }}"{% endif -%}
+              {%- if tile_opens != blank %} data-opens="{{ tile_opens }}"{% endif -%}
             >
               <span class="theinmag-comps__tile-cover" aria-hidden="true">
                 {%- assign comp_logo = comp_logos[idx] -%}
@@ -546,8 +570,8 @@
                 {%- endcomment -%}
                 {%- assign comp_note = comp_entry_notes[idx] -%}
                 <span class="theinmag-comps__tile-meta">
-                  <span class="theinmag-comps__tile-meta-item">{{ comp_meta_lines[idx] }}</span>
-                  <span class="theinmag-comps__tile-meta-item">{{ comp_cost }}</span>
+                  <span class="theinmag-comps__tile-meta-item" data-meta-when>{{ comp_meta_lines[idx] }}</span>
+                  <span class="theinmag-comps__tile-meta-item" data-meta-cost>{{ comp_cost }}</span>
                   {%- if comp_note != blank -%}
                     <span class="theinmag-comps__tile-meta-item theinmag-comps__tile-meta-item--note">{{ comp_note }}</span>
                   {%- endif -%}
@@ -564,9 +588,12 @@
           {%- comment -%} ---------- Annual comps whose 2026 window has passed, bottom stack ---------- {%- endcomment -%}
           {%- assign states_joined = comp_live_states | join: ',' -%}
           {%- if fixed_cat != blank -%}{%- assign show_annual_heading = scope_has_annual -%}{%- elsif states_joined contains 'annual-again' -%}{%- assign show_annual_heading = true -%}{%- else -%}{%- assign show_annual_heading = false -%}{%- endif -%}
-          {%- if show_annual_heading -%}
-            <h3 class="theinmag-comps__closed-heading" data-closed-heading>already run this year (back next time)</h3>
-          {%- endif -%}
+          {%- comment -%}
+            Always in the DOM (2 Dec 2026), hidden when nothing sits under it,
+            so a tile the day-correct script moves down has its heading. The
+            filter script already owns the hidden attribute.
+          {%- endcomment -%}
+          <h3 class="theinmag-comps__closed-heading" data-closed-heading{% unless show_annual_heading %} hidden{% endunless %}>already run this year (back next time)</h3>
           {%- for id in comp_ids -%}
             {%- assign idx = forloop.index0 -%}
             {%- assign tile_state = comp_live_states[idx] -%}
@@ -662,6 +689,17 @@
                   longer than SPOTLIGHT_MAX precisely so there are spares.
                 {%- endcomment -%}
                 {%- if s_state == 'annual-again' or comp_in_scope[spot_idx] == 'n' -%}{%- continue -%}{%- endif -%}
+                {%- liquid
+                  assign s_closes = comp_expiry_dates[spot_idx]
+                  assign s_opens = ''
+                  if s_state == 'opens-soon' or s_state == 'later'
+                    assign meta_head = comp_meta_lines[spot_idx] | slice: 0, 6
+                    assign start_head = comp_start_dates[spot_idx] | slice: 0, 2
+                    if meta_head == 'opens ' and start_head == '20' and comp_start_dates[spot_idx].size == 10
+                      assign s_opens = comp_start_dates[spot_idx]
+                    endif
+                  endif
+                -%}
                 {%- assign s_cat = comp_category_slugs[spot_idx] -%}
                 {%- assign s_url = comp_websites[spot_idx] -%}
                 {%- if s_url == blank -%}{%- assign s_url = '#' -%}{%- endif -%}
@@ -671,6 +709,9 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   data-spot-index="{{ spot_rendered }}"
+                  data-state="{{ s_state }}"
+                  {%- if s_closes != blank %} data-closes="{{ s_closes }}"{% endif -%}
+                  {%- if s_opens != blank %} data-opens="{{ s_opens }}"{% endif %}
                   {%- comment -%}
                     Every top pick is in the DOM at once and the inactive ones
                     are hidden by OPACITY, which hides nothing from a screen
@@ -710,7 +751,7 @@
                     <span class="theinmag-comps__featured-pitch">{{ comp_pitches[spot_idx] }}</span>
                     {%- assign spot_note = comp_entry_notes[spot_idx] -%}
                     <span class="theinmag-comps__tile-meta theinmag-comps__featured-meta">
-                      <span class="theinmag-comps__tile-meta-item">{{ comp_meta_lines[spot_idx] }}</span>
+                      <span class="theinmag-comps__tile-meta-item" data-meta-when>{{ comp_meta_lines[spot_idx] }}</span>
                       <span class="theinmag-comps__tile-meta-item">{{ comp_costs[spot_idx] }}</span>
                       {%- if spot_note != blank -%}
                         <span class="theinmag-comps__tile-meta-item theinmag-comps__tile-meta-item--note">{{ spot_note }}</span>
@@ -775,8 +816,20 @@
   {%- comment -%} ============================================================
        Footer transition line - tiny meta below the stage
   ============================================================ {%- endcomment -%}
-  <p class="theinmag-comps__updated">
+  <p class="theinmag-comps__updated theinmag-comps__updated--with-note">
     checked weekly. last reviewed {{ last_updated }}.
+  </p>
+  {%- comment -%}
+    WRONG-DATE LINE (2 Dec 2026, Ryan). One quiet line so a parent, teacher
+    or organiser can tell us a date or detail is off. A plain mailto to
+    heyhey@ with a set subject, so Pat can spot these in the inbox. It is a
+    sibling of the "checked weekly" line, not inside it: that line sits at
+    0.6 opacity and a link needs full contrast. Underlined, so the link is
+    never colour alone. Tiles are single links, so there is no per-tile
+    version (a link cannot sit inside a link).
+  {%- endcomment -%}
+  <p class="theinmag-comps__spotted">
+    spotted a wrong date? <a class="theinmag-comps__spotted-link" href="mailto:heyhey@theinmag.com.au?subject=Competitions%20page%3A%20something%20looks%20wrong">email us and we'll fix it</a>.
   </p>
 
   {%- comment -%} ============================================================
@@ -2559,6 +2612,28 @@
     color: var(--comps-cream-dark);
     opacity: 0.6;
   }
+  .theinmag-comps__updated--with-note { padding-bottom: 4px; }
+  .theinmag-comps__spotted {
+    margin: 0;
+    padding: 0 clamp(16px, 3vw, 32px) clamp(24px, 3vw, 40px);
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--comps-cream-dark);
+  }
+  .theinmag-comps__spotted-link {
+    display: inline-block;
+    padding: 4px 0;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .theinmag-comps__spotted-link:hover { text-decoration-thickness: 2px; }
+  .theinmag-comps__spotted-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
 
   /* ================================================================
      E-mag signup under the "checked weekly" line. Footer form, recoloured
@@ -3033,6 +3108,206 @@
   (function () {
     var root = document.querySelector('[data-theinmag-comps]');
     if (!root) return;
+
+    /* ------------------------------------------------------------------
+       Day-correct badges (2 Dec 2026, Ryan's go via Abby).
+
+       The build sets each tile's state on Compton's Monday run, and Liquid
+       already moves a tile to "already run" once its closing date passes.
+       But Liquid only knows the day the page was RENDERED, and Shopify
+       caches whole pages, so that can lag. It also never handled the other
+       direction (an opening date arriving). This block sets the badge from
+       the visitor's own day, in Sydney time, before anything else in this
+       script reads a tile.
+
+       Rules, the same as state_for() in build-competitions-data.py:
+         closing date before today            -> already run (annual-again)
+         opening date reached, not yet closed -> live now
+         "later" row, opens within 92 days    -> opens soon
+         "later" row with no opening date,
+           closes within 92 days              -> live now
+       A comp closing today is open all day. Rows with no ISO date carry no
+       data-closes or data-opens and keep the state the build gave them.
+
+       Wording: "live now", "opens soon" and "closes 12 December" are the
+       build's own strings (label_for, meta_line_for, human_date). The
+       already-run label and meta line come off the tile, pre-built by
+       Compton's script. If he changes that wording, change it here too.
+
+       Safety: no Intl support, or a device clock that reads earlier than
+       the render date or more than 45 days past it, and this does nothing,
+       so the page keeps the build and Liquid state (also the no-JS view).
+
+       Testing: ?comps_today=YYYY-MM-DD fakes the day, on unpublished
+       themes and localhost only. It is ignored on the live theme.
+       ------------------------------------------------------------------ */
+    (function dayCorrectBadges() {
+      var MS_DAY = 86400000;
+      var SOON_DAYS = 92;
+      var MAX_CLOCK_DRIFT_DAYS = 45;
+      var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+                    'August', 'September', 'October', 'November', 'December'];
+      var BASE = 'theinmag-comps__tile-state';
+
+      function parseIso(iso) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+        if (!m) return null;
+        return { y: +m[1], m: +m[2], d: +m[3], n: Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / MS_DAY) };
+      }
+      function sydneyToday() {
+        try {
+          var parts = new Intl.DateTimeFormat('en-AU', {
+            timeZone: 'Australia/Sydney', year: 'numeric', month: '2-digit', day: '2-digit'
+          }).formatToParts(new Date());
+          var got = {};
+          parts.forEach(function (p) { got[p.type] = p.value; });
+          return parseIso(got.year + '-' + got.month + '-' + got.day);
+        } catch (e) { return null; }
+      }
+      function testToday() {
+        var role = window.Shopify && window.Shopify.theme && window.Shopify.theme.role;
+        var host = window.location.hostname;
+        var local = host === 'localhost' || host === '127.0.0.1';
+        if (!local && (!role || role === 'main')) return null;
+        try {
+          return parseIso(new URLSearchParams(window.location.search).get('comps_today'));
+        } catch (e) { return null; }
+      }
+
+      var rendered = parseIso(root.getAttribute('data-render-date'));
+      var today = testToday();
+      if (!today) {
+        today = sydneyToday();
+        if (!today || !rendered) return;
+        if (today.n < rendered.n || today.n - rendered.n > MAX_CLOCK_DRIFT_DAYS) return;
+      }
+
+      /* The year shows unless it is the year the page was built in, which
+         keeps a composed line in step with the built lines around it. */
+      var builtYear = rendered ? rendered.y : today.y;
+      function humanDate(d) {
+        return d.d + ' ' + MONTHS[d.m - 1] + (d.y !== builtYear ? ' ' + d.y : '');
+      }
+      /* What the state should be today, or null to leave the tile alone. */
+      function stateToday(el) {
+        var state = el.getAttribute('data-state');
+        if (state === 'annual-again') return null;
+        var closes = parseIso(el.getAttribute('data-closes'));
+        var opens = parseIso(el.getAttribute('data-opens'));
+        if (closes && closes.n < today.n) return 'annual-again';
+        if (state === 'opens-soon' || state === 'later') {
+          if (opens) {
+            if (opens.n <= today.n) return 'live-now';
+            if (state === 'later' && opens.n - today.n <= SOON_DAYS) return 'opens-soon';
+          } else if (closes && closes.n - today.n <= SOON_DAYS) {
+            return 'live-now';
+          }
+        }
+        return null;
+      }
+      function swapText(el, text, atStart) {
+        if (!el) return;
+        for (var i = el.childNodes.length - 1; i >= 0; i--) {
+          if (el.childNodes[i].nodeType === 3) el.removeChild(el.childNodes[i]);
+        }
+        var node = document.createTextNode(text);
+        if (atStart) el.insertBefore(node, el.firstChild); else el.appendChild(node);
+      }
+      function setBadge(el, state, label) {
+        var badge = el.querySelector('.' + BASE);
+        if (!badge) return;
+        badge.className = BASE + ' ' + BASE + '--' + state;
+        swapText(badge, ' ' + label, false);
+      }
+      function setWhen(el, text) {
+        var when = el.querySelector('[data-meta-when]');
+        if (when && text) when.textContent = text;
+      }
+      /* Shared by list tiles and top-pick cards: badge and date line for a
+         comp that has moved UP a state. */
+      function moveUp(el, state) {
+        var closes = parseIso(el.getAttribute('data-closes'));
+        var hadOpens = !!el.getAttribute('data-opens');
+        el.setAttribute('data-state', state);
+        if (state === 'opens-soon') { setBadge(el, state, 'opens soon'); return; }
+        setBadge(el, state, 'live now');
+        if (hadOpens) setWhen(el, closes ? 'closes ' + humanDate(closes) : 'open now');
+      }
+
+      var list = root.querySelector('[data-comps-list]');
+      if (list) {
+        var all = Array.prototype.slice.call(list.querySelectorAll('.theinmag-comps__tile'));
+        var firstClosed = list.querySelector('.theinmag-comps__tile--closed') ||
+                          list.querySelector('[data-list-empty]');
+        all.forEach(function (tile) {
+          var next = stateToday(tile);
+          if (!next) return;
+          if (next === 'annual-again') {
+            tile.setAttribute('data-state', next);
+            tile.classList.add('theinmag-comps__tile--closed');
+            setBadge(tile, next, tile.getAttribute('data-expired-label') || 'annual');
+            setWhen(tile, tile.getAttribute('data-expired-meta'));
+            var cost = tile.querySelector('[data-meta-cost]');
+            if (cost) cost.parentNode.removeChild(cost);
+            swapText(tile.querySelector('.theinmag-comps__tile-cta'), 'view ', true);
+            /* Down into the already-run stack, ahead of the tiles the build
+               put there, which is where Liquid draws a just-closed tile. */
+            if (firstClosed) list.insertBefore(tile, firstClosed);
+            return;
+          }
+          moveUp(tile, next);
+          if (next !== 'live-now') return;
+          /* Newly open: slot it in with the live tiles by closing date
+             (the build's order), rolling comps after dated ones. */
+          var mine = parseIso(tile.getAttribute('data-closes'));
+          var live = Array.prototype.slice.call(
+            list.querySelectorAll('.theinmag-comps__tile[data-state="live-now"]:not(.theinmag-comps__tile--ours)')
+          ).filter(function (t) { return t !== tile; });
+          if (!live.length) return;
+          var before = null;
+          for (var i = 0; i < live.length; i++) {
+            var theirs = parseIso(live[i].getAttribute('data-closes'));
+            if (!theirs || (mine && theirs.n > mine.n)) { before = live[i]; break; }
+          }
+          if (before) list.insertBefore(tile, before);
+          else list.insertBefore(tile, live[live.length - 1].nextSibling);
+        });
+      }
+
+      /* Top picks. A closed comp leaves the stack (Liquid's rule); one that
+         has opened reads live. Runs before the rotation code below counts
+         the cards, so the first card left is made the active one here. */
+      var stack = root.querySelector('[data-featured-stack]');
+      if (stack) {
+        var cards = Array.prototype.slice.call(stack.querySelectorAll('.theinmag-comps__featured-card'));
+        var kept = [];
+        cards.forEach(function (card) {
+          var next = stateToday(card);
+          if (next === 'annual-again') { card.parentNode.removeChild(card); return; }
+          kept.push(card);
+          if (!next) return;
+          moveUp(card, next);
+          if (next === 'live-now') {
+            var pick = card.querySelector('.theinmag-comps__featured-badge');
+            if (pick) pick.textContent = 'top picks';
+            swapText(card.querySelector('.theinmag-comps__featured-cta'), 'enter ', true);
+          }
+        });
+        if (kept.length !== cards.length) {
+          kept.forEach(function (card, i) {
+            card.setAttribute('data-spot-index', i);
+            card.classList.toggle('is-active', i === 0);
+            if (i === 0) {
+              card.removeAttribute('aria-hidden');
+              card.removeAttribute('tabindex');
+            } else {
+              card.setAttribute('aria-hidden', 'true');
+              card.setAttribute('tabindex', '-1');
+            }
+          });
+        }
+      }
+    })();
 
     /* ------------------------------------------------------------------
        Filter logic - search + 5 selects + 3 choice buttons all converge
