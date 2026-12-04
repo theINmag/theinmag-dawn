@@ -1,0 +1,866 @@
+{%- comment -%}
+  theinmag-home-gallery
+  "Take a squizz" published-creations gallery for the homepage (4 Dec
+  2026). Sits between the video hero and the mission panel and wears
+  the mission panel's own surface (peach + the Dots mask) so the two
+  read as ONE tan panel: gallery, then the trust line, then the three
+  ways to buy.
+
+  The idea: a gallery wall. Every piece hangs in a white mat with a
+  museum label under it: "Published in Mag09", then the kid's credit,
+  then what kind of creation it is. The range (art, word searches,
+  poems, clay, comics) is the point, so the script shuffles the wall
+  on every visit and never hangs two of one kind side by side. It
+  always opens on a tier one art piece.
+
+  The pieces live in snippets/theinmag-home-gallery-pieces.liquid (a
+  section holds 50 blocks at most, the wall wants about 100). That file
+  is GENERATED: edit theinmag-webster/concepts/home-2026-12-04/pieces.json
+  and run build_pieces.py. Credits are typed by hand from the printed
+  page: first name, town and state, age. NEVER a surname initial on
+  the web, and never an invented word.
+
+  Engine: the theinmag-gift-reviews scroller (native scroll-snap, a
+  copy of the set either side for the endless loop, copies hidden from
+  assistive tech). Auto-turn runs only on screen, holds on hover and
+  focus, and never runs for reduced motion.
+  With no JavaScript it is a plain swipeable row in authored order.
+{%- endcomment -%}
+
+{% render 'theinmag-character-pool' %}
+
+{%- liquid
+  assign sid = section.id
+  assign reviews = section.blocks | where: 'type', 'review'
+  assign cta_html = section.settings.cta_label | escape | replace: 'involved', '<span class="theinmag-home-gallery__in">in</span>volved'
+  assign count = section.settings.count | default: 0 | plus: 0
+-%}
+
+<section
+  class="theinmag-home-gallery"
+  data-theinmag-home-gallery
+  data-interval="{{ section.settings.interval | times: 1000 }}"
+  aria-labelledby="home-gallery-heading-{{ sid }}"
+>
+  <div class="theinmag-home-gallery__panel" style="--dots-url: url('{{ 'Dots.png' | asset_url }}');">
+    <header class="theinmag-home-gallery__header">
+      <h2 id="home-gallery-heading-{{ sid }}" class="theinmag-home-gallery__heading">
+        {{ section.settings.heading_lead }} <span class="theinmag-home-gallery__keep"><span class="theinmag-home-gallery__swipe">{{ section.settings.heading_swipe }}</span>
+        <svg class="theinmag-home-gallery__arrow-art" viewBox="0 0 90 70" aria-hidden="true" focusable="false">
+          <path d="M6 10 C 34 2, 66 14, 70 50" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M56 40 L 70 54 L 80 36" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg></span>
+      </h2>
+      {%- if section.settings.lede != blank -%}
+        <p class="theinmag-home-gallery__lede">{{ section.settings.lede }}</p>
+      {%- endif -%}
+    </header>
+
+    <div class="theinmag-home-gallery__viewport">
+      <ul class="theinmag-home-gallery__track" role="list" data-gallery-track tabindex="0" aria-label="Creations published in theINmag. Swipe or use the arrow buttons.">
+        {%- render 'theinmag-home-gallery-pieces' -%}
+      </ul>
+      <button type="button" class="theinmag-home-gallery__nav theinmag-home-gallery__nav--prev" data-gallery-prev aria-label="Previous creation">&larr;</button>
+      <button type="button" class="theinmag-home-gallery__nav theinmag-home-gallery__nav--next" data-gallery-next aria-label="Next creation">&rarr;</button>
+    </div>
+
+    <div class="theinmag-home-gallery__foot">
+      <div class="theinmag-home-gallery__foot-main">
+        {%- if count > 0 -%}
+          {%- liquid
+            assign digits = count | append: ''
+            assign len = digits | size
+          -%}
+          <div class="theinmag-home-gallery__count" data-gallery-count="{{ count }}" data-gallery-count-url="{{ section.settings.count_url }}">
+            <p class="theinmag-home-gallery__count-line">
+              <span class="theinmag-home-gallery__tiles" data-gallery-tiles aria-hidden="true">
+                {%- for i in (1..len) -%}
+                  {%- assign left = len | minus: forloop.index0 -%}
+                  {%- assign m = left | modulo: 3 -%}
+                  {%- if forloop.index0 > 0 and m == 0 -%}<span class="theinmag-home-gallery__tile theinmag-home-gallery__tile--comma">,</span>{%- endif -%}
+                  <span class="theinmag-home-gallery__tile">{{ digits | slice: forloop.index0, 1 }}</span>
+                {%- endfor -%}
+              </span>
+              <span class="visually-hidden" data-gallery-count-sr>{{ count }}</span>
+              <span class="theinmag-home-gallery__count-word">{{ section.settings.count_word }}</span>
+            </p>
+            <p class="theinmag-home-gallery__count-label">{{ section.settings.count_label }}</p>
+          </div>
+        {%- endif -%}
+        <div class="theinmag-home-gallery__actions">
+          <button type="button" class="theinmag-btn theinmag-btn--primary theinmag-home-gallery__cta" data-gallery-open aria-haspopup="dialog"><span>{{ cta_html }}</span></button>
+        </div>
+      </div>
+      {%- if reviews.size > 0 -%}
+        <div class="theinmag-home-gallery__reviews" data-gallery-reviews data-interval="{{ section.settings.review_interval | times: 1000 }}" role="group" aria-roledescription="carousel" aria-label="What families say">
+          <div class="theinmag-home-gallery__reviews-stack">
+            {%- for block in reviews -%}
+              <figure class="theinmag-home-gallery__review{% if forloop.first %} is-on{% endif %}" data-gallery-review {{ block.shopify_attributes }}>
+                <span class="theinmag-home-gallery__review-stars" role="img" aria-label="5 out of 5 stars">★★★★★</span>
+                <blockquote><p>{{ block.settings.body }}</p></blockquote>
+                <figcaption>{{ block.settings.name }}{% if block.settings.context != blank %}, <span>{{ block.settings.context }}</span>{% endif %}</figcaption>
+              </figure>
+            {%- endfor -%}
+          </div>
+          {%- if reviews.size > 1 -%}
+            <div class="theinmag-home-gallery__reviews-nav">
+              <button type="button" class="theinmag-home-gallery__reviews-arrow" data-gallery-review-prev aria-label="Previous review">&larr;</button>
+              <span class="theinmag-home-gallery__reviews-dots">
+                {%- for block in reviews -%}
+                  <button type="button" class="theinmag-home-gallery__reviews-dot{% if forloop.first %} is-on{% endif %}" data-gallery-review-dot aria-label="Review {{ forloop.index }} of {{ reviews.size }}"></button>
+                {%- endfor -%}
+              </span>
+              <button type="button" class="theinmag-home-gallery__reviews-arrow" data-gallery-review-next aria-label="Next review">&rarr;</button>
+            </div>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+  </div>
+
+  <dialog class="theinmag-home-gallery__dialog" data-gallery-dialog aria-labelledby="home-gallery-dialog-title-{{ sid }}">
+    <form method="dialog" class="theinmag-home-gallery__dialog-close-form">
+      <button class="theinmag-home-gallery__dialog-close" aria-label="Close">&times;</button>
+    </form>
+    <h3 id="home-gallery-dialog-title-{{ sid }}" class="theinmag-home-gallery__dialog-title">{{ section.settings.dialog_title }}</h3>
+    <div class="theinmag-home-gallery__choices">
+      <a class="theinmag-home-gallery__choice" href="{{ section.settings.choice_1_link }}" data-gallery-choice="membership">
+        <span class="theinmag-home-gallery__choice-minion" data-theinmag-pool-character aria-hidden="true"></span>
+        <span class="theinmag-home-gallery__choice-title">{{ section.settings.choice_1_title }}</span>
+        <span class="theinmag-home-gallery__choice-text">{{ section.settings.choice_1_text }}</span>
+        <span class="theinmag-btn theinmag-btn--primary theinmag-home-gallery__choice-btn">{{ section.settings.choice_1_button }}</span>
+      </a>
+      <a class="theinmag-home-gallery__choice" href="{{ section.settings.choice_2_link }}" data-gallery-choice="send-in">
+        <span class="theinmag-home-gallery__choice-minion" data-theinmag-pool-character aria-hidden="true"></span>
+        <span class="theinmag-home-gallery__choice-title">{{ section.settings.choice_2_title }}</span>
+        <span class="theinmag-home-gallery__choice-text">{{ section.settings.choice_2_text }}</span>
+        <span class="theinmag-btn theinmag-btn--secondary theinmag-home-gallery__choice-btn">{{ section.settings.choice_2_button }}</span>
+      </a>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  (function () {
+    document.querySelectorAll('[data-theinmag-home-gallery]').forEach(function (root) {
+      if (root.dataset.bound) return;
+      root.dataset.bound = '1';
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function track_(name, params) {
+        try { if (typeof window.gtag === 'function') { params = params || {}; params.page_path = window.location.pathname; window.gtag('event', name, params); } } catch (e) {}
+      }
+
+      /* ---------- Get involved pop out ---------- */
+      var dialog = root.querySelector('[data-gallery-dialog]');
+      var openBtn = root.querySelector('[data-gallery-open]');
+      if (dialog && openBtn) {
+        openBtn.addEventListener('click', function () {
+          if (typeof dialog.showModal === 'function') { dialog.showModal(); } else { dialog.setAttribute('open', ''); }
+          /* The pool pops its characters on scroll; these two live in a closed pop out, so pop them here. */
+          dialog.querySelectorAll('[data-theinmag-pool-character]').forEach(function (m) { m.classList.add('is-popped'); });
+          track_('home_gallery_get_involved_open');
+        });
+        dialog.addEventListener('click', function (e) {
+          if (e.target === dialog) dialog.close(); /* a click on the backdrop */
+          var c = e.target.closest ? e.target.closest('[data-gallery-choice]') : null;
+          if (c) track_('home_gallery_choice_click', { choice: c.getAttribute('data-gallery-choice') });
+        });
+      }
+
+      /* ---------- The count: scoreboard tiles that tick up to the number ---------- */
+      var box = root.querySelector('[data-gallery-count]');
+      if (box) {
+        var tiles = box.querySelector('[data-gallery-tiles]');
+        var sr = box.querySelector('[data-gallery-count-sr]');
+        var target = parseInt(box.getAttribute('data-gallery-count'), 10) || 0;
+        var shown = target, started = false, tickTimer = null;
+        var fmt = function (v) { return Math.round(v).toLocaleString('en-AU'); };
+        var paint = function (v, flip) {
+          var str = fmt(v), kids = tiles.children;
+          if (kids.length !== str.length) {
+            tiles.textContent = '';
+            for (var i = 0; i < str.length; i++) {
+              var t = document.createElement('span');
+              t.className = 'theinmag-home-gallery__tile' + (str.charAt(i) === ',' ? ' theinmag-home-gallery__tile--comma' : '');
+              tiles.appendChild(t);
+            }
+            kids = tiles.children;
+          }
+          for (var k = 0; k < str.length; k++) {
+            var ch = str.charAt(k);
+            if (kids[k].textContent === ch) continue;
+            kids[k].textContent = ch;
+            if (flip && ch !== ',') { kids[k].classList.remove('is-flip'); void kids[k].offsetWidth; kids[k].classList.add('is-flip'); }
+          }
+          if (sr) sr.textContent = str;
+          shown = v;
+        };
+        /* tic tic tic: one number at a time, quick at first, slowing as it lands. */
+        var tickTo = function (from, to) {
+          clearTimeout(tickTimer);
+          if (reduce || to <= from) { paint(to, false); return; }
+          var steps = Math.min(to - from, 46), i = 0;
+          var next = function () {
+            i++;
+            paint(to - steps + i, true);
+            if (i < steps) tickTimer = setTimeout(next, 45 + 240 * Math.pow(i / steps, 3));
+          };
+          paint(to - steps, false);
+          tickTimer = setTimeout(next, 120);
+        };
+        /* The first show: every tile flicks through numbers at once, then
+           they land left to right. About a second, start to finish. */
+        var spin = function (to) {
+          clearTimeout(tickTimer);
+          if (reduce) { paint(to, false); return; }
+          var str = fmt(to), kids = tiles.children, t0 = Date.now(), n = 0;
+          if (kids.length !== str.length) { paint(to, false); kids = tiles.children; }
+          var digits = 0;
+          for (var d = 0; d < str.length; d++) if (str.charAt(d) !== ',') digits++;
+          var step = function () {
+            var el = Date.now() - t0, seen = 0, left = 0;
+            n++;
+            for (var k = 0; k < str.length; k++) {
+              var ch = str.charAt(k);
+              if (ch === ',') continue;
+              var landAt = 520 + seen * (480 / Math.max(digits - 1, 1));
+              seen++;
+              var want = el >= landAt ? ch : String((parseInt(ch, 10) + n + k * 3) % 10);
+              if (el < landAt) left++;
+              if (kids[k].textContent === want) continue;
+              kids[k].textContent = want;
+              kids[k].classList.remove('is-flip'); void kids[k].offsetWidth; kids[k].classList.add('is-flip');
+            }
+            if (left) { tickTimer = setTimeout(step, 70); } else { if (sr) sr.textContent = str; shown = to; }
+          };
+          step();
+        };
+        var url = box.getAttribute('data-gallery-count-url');
+        var refresh = function () {
+          if (!url || document.hidden) return;
+          fetch(url, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+            var v = j && parseInt(j.count, 10);
+            /* Only ever counts up, and never trusts a silly number. */
+            if (v && v > target && v < target + 5000) { var was = target; target = v; if (started) tickTo(was, v); }
+          }).catch(function () {});
+        };
+        refresh();
+        if (url) setInterval(refresh, 60000);
+        if ('IntersectionObserver' in window && !reduce) {
+          var io = new IntersectionObserver(function (en) {
+            if (!en[0].isIntersecting || started) return;
+            started = true; io.disconnect();
+            spin(target);
+          }, { threshold: 0.8 });
+          io.observe(box);
+        } else { started = true; }
+      }
+
+      /* ---------- Five reviews to flick through (own clock, never in step with the wall) ---------- */
+      var rv = root.querySelector('[data-gallery-reviews]');
+      if (rv) {
+        var slides = Array.prototype.slice.call(rv.querySelectorAll('[data-gallery-review]'));
+        var dots = Array.prototype.slice.call(rv.querySelectorAll('[data-gallery-review-dot]'));
+        var at = 0, rvTimer = null, rvSeen = false, rvHeld = false, rvStopped = false;
+        var rvEvery = parseInt(rv.dataset.interval, 10) || 6500;
+        var showReview = function (i) {
+          at = (i + slides.length) % slides.length;
+          slides.forEach(function (el, k) { el.classList.toggle('is-on', k === at); el.setAttribute('aria-hidden', k === at ? 'false' : 'true'); });
+          dots.forEach(function (el, k) { el.classList.toggle('is-on', k === at); });
+        };
+        var rvPlay = function () {
+          clearInterval(rvTimer);
+          if (reduce || rvStopped || rvHeld || !rvSeen || document.hidden || slides.length < 2) return;
+          rvTimer = setInterval(function () { showReview(at + 1); }, rvEvery);
+        };
+        var rvStop = function () { rvStopped = true; clearInterval(rvTimer); };
+        showReview(0);
+        var pv = rv.querySelector('[data-gallery-review-prev]'), nx = rv.querySelector('[data-gallery-review-next]');
+        if (pv) pv.addEventListener('click', function () { rvStop(); showReview(at - 1); });
+        if (nx) nx.addEventListener('click', function () { rvStop(); showReview(at + 1); });
+        dots.forEach(function (d, k) { d.addEventListener('click', function () { rvStop(); showReview(k); }); });
+        rv.addEventListener('pointerenter', function () { rvHeld = true; clearInterval(rvTimer); });
+        rv.addEventListener('pointerleave', function () { rvHeld = false; rvPlay(); });
+        rv.addEventListener('focusin', function () { rvHeld = true; clearInterval(rvTimer); });
+        rv.addEventListener('focusout', function () { rvHeld = false; rvPlay(); });
+        document.addEventListener('visibilitychange', rvPlay);
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(function (en) { rvSeen = en[0].isIntersecting; rvPlay(); }, { threshold: 0.5 }).observe(rv);
+        } else { rvSeen = true; rvPlay(); }
+      }
+
+      /* ---------- The wall ---------- */
+      var track = root.querySelector('[data-gallery-track]');
+      var originals = Array.prototype.slice.call(root.querySelectorAll('[data-gallery-piece]'));
+      if (!track || originals.length < 4) return;
+      var interval = parseInt(root.dataset.interval, 10) || 3000;
+      var n = originals.length;
+      var cards = [], timer = null, settle = null;
+      var onScreen = false, held = false, stopped = false, userPaused = false, ticking = false;
+
+      function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+      /* A new wall every visit: opens on a tier one piece, and no two of
+         one kind hang side by side (the ends count as neighbours too,
+         because the wall loops). */
+      function hang() {
+        /* Phones hang portrait pieces only (Ryan, 4 Dec): a wide piece
+           is small there and leaves dead space above and below. */
+        if (window.matchMedia && window.matchMedia('(max-width: 749px)').matches) {
+          originals = originals.filter(function (c) {
+            if (c.hasAttribute('data-wide')) { if (c.parentNode) c.parentNode.removeChild(c); return false; }
+            return true;
+          });
+        }
+        var openers = originals.filter(function (c) { return c.dataset.opener === 'true'; });
+        var first = openers.length ? openers[Math.floor(Math.random() * openers.length)] : originals[0];
+        /* Pages of words (writing, fact pages, comics) count as one kind,
+           so they never sit side by side, and the wall tries hard to
+           keep at least two pictures between any two of them. */
+        var kind = function (c) { var t = c.dataset.type; return (t === 'writing' || t === 'science' || t === 'comic') ? 'words' : t; };
+        var best = null, fallback = null;
+        for (var attempt = 0; attempt < 400 && !best; attempt++) {
+          /* Sort the rest into piles by kind, each pile shuffled. */
+          var piles = {}, left = 0;
+          shuffle(originals.filter(function (c) { return c !== first; })).forEach(function (c) {
+            (piles[kind(c)] = piles[kind(c)] || []).push(c); left++;
+          });
+          var order = [first], ok = true;
+          while (left) {
+            var prev = kind(order[order.length - 1]), kinds = [], big = null;
+            /* Art is the one kind that may hang side by side, two at most (Ryan, 4 Dec). */
+            var pair = prev === 'art' && (order.length < 2 || kind(order[order.length - 2]) !== 'art');
+            for (var t in piles) {
+              if (!piles[t].length) continue;
+              if (!big || piles[t].length > piles[big].length) big = t;
+              if (t !== prev || pair) kinds.push(t);
+            }
+            if (!kinds.length) { ok = false; break; }
+            /* If one kind is about to outnumber the gaps left for it, it must go now.
+               Otherwise any kind, weighted by how many are left. */
+            var pick;
+            if ((big !== prev || pair) && piles[big].length * 2 >= left) { pick = big; }
+            else {
+              var total = 0, r;
+              kinds.forEach(function (k) { total += piles[k].length; });
+              r = Math.random() * total;
+              for (var q = 0; q < kinds.length; q++) { r -= piles[kinds[q]].length; if (r <= 0) { pick = kinds[q]; break; } }
+              pick = pick || kinds[kinds.length - 1];
+            }
+            order.push(piles[pick].pop()); left--;
+          }
+          /* The wall loops, so the last piece is a neighbour of the first. */
+          if (!ok || kind(order[order.length - 1]) === kind(first)) continue;
+          if (!fallback) fallback = order;
+          var spread = true, len = order.length;
+          for (var w = 0; w < len && spread; w++) {
+            if (kind(order[w]) === 'words' && kind(order[(w + 2) % len]) === 'words') spread = false;
+          }
+          if (spread) best = order;
+        }
+        /* Never fall back to the order in the file: a plain shuffle at worst. */
+        best = best || fallback || [first].concat(shuffle(originals.filter(function (c) { return c !== first; })));
+        best.forEach(function (c) { track.appendChild(c); });
+        originals = best;
+      }
+      function build() {
+        var before = document.createDocumentFragment(), after = document.createDocumentFragment();
+        originals.forEach(function (c) {
+          [before, after].forEach(function (frag) {
+            var k = c.cloneNode(true);
+            k.setAttribute('aria-hidden', 'true');
+            k.setAttribute('data-clone', '');
+            k.removeAttribute('data-gallery-piece');
+            frag.appendChild(k);
+          });
+        });
+        track.insertBefore(before, track.firstChild);
+        track.appendChild(after);
+        cards = Array.prototype.slice.call(track.children);
+      }
+      function centreOf(card) { return card.offsetLeft + card.offsetWidth / 2; }
+      function jumpTo(i) {
+        var prev = track.style.scrollSnapType;
+        track.style.scrollSnapType = 'none';
+        track.scrollLeft = centreOf(cards[i]) - track.clientWidth / 2;
+        track.style.scrollSnapType = prev;
+      }
+      function nearest() {
+        var mid = track.scrollLeft + track.clientWidth / 2, best = 0, bestD = Infinity;
+        for (var i = 0; i < cards.length; i++) {
+          var d = Math.abs(centreOf(cards[i]) - mid);
+          if (d < bestD) { bestD = d; best = i; }
+        }
+        return best;
+      }
+      function mark() {
+        ticking = false;
+        var a = nearest();
+        for (var i = 0; i < cards.length; i++) cards[i].classList.toggle('is-active', i === a);
+      }
+      function recentre() {
+        var i = nearest();
+        if (i < n) { jumpTo(i + n); } else if (i >= 2 * n) { jumpTo(i - n); }
+        mark();
+      }
+      function go(i) {
+        if (!cards[i]) return;
+        track.scrollTo({ left: centreOf(cards[i]) - track.clientWidth / 2, behavior: reduce ? 'auto' : 'smooth' });
+      }
+      function play() {
+        clearInterval(timer);
+        if (reduce || stopped || userPaused || held || !onScreen || document.hidden) return;
+        timer = setInterval(function () { go(nearest() + 1); }, interval);
+      }
+      /* Someone took the wheel: stand back for a while, then carry on.
+         (Ryan, 4 Dec: it must keep flowing; a page scroll over the wall
+         used to stop it for the whole visit.) */
+      var resumeT = null;
+      function stopForGood() {
+        stopped = true; clearInterval(timer); clearTimeout(resumeT);
+        resumeT = setTimeout(function () { stopped = false; play(); }, 5000);
+      }
+
+      function start() {
+        hang();
+        build();
+        /* Hold the first few pictures back from lazy loading: they are
+           the ones on screen when the wall scrolls into view. */
+        [n - 1, n, n + 1].forEach(function (i) { var im = cards[i] && cards[i].querySelector('img'); if (im) im.loading = 'eager'; });
+        jumpTo(n);
+        mark();
+        root.classList.add('is-ready');
+        track.addEventListener('scroll', function () {
+          if (!ticking) { ticking = true; requestAnimationFrame(mark); }
+          clearTimeout(settle);
+          settle = setTimeout(recentre, 160);
+        }, { passive: true });
+        track.addEventListener('touchstart', stopForGood, { passive: true });
+        /* Only a sideways wheel is someone flicking the wall; an up and
+           down wheel is just the page scrolling past. */
+        track.addEventListener('wheel', function (e) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) stopForGood(); }, { passive: true });
+        track.addEventListener('click', function (e) {
+          var li = e.target.closest ? e.target.closest('li') : null;
+          if (!li || li.classList.contains('is-active')) return;
+          stopForGood(); go(cards.indexOf(li));
+        });
+        /* Pause only while the pointer rests on the piece in front (so a
+           label can be read), not anywhere in the section. */
+        track.addEventListener('pointerover', function (e) {
+          var li = e.target.closest ? e.target.closest('li.is-active') : null;
+          var was = held; held = !!li && e.pointerType === 'mouse';
+          if (held) { clearInterval(timer); } else if (was) { play(); }
+        });
+        track.addEventListener('pointerleave', function () { held = false; play(); });
+        track.addEventListener('focusin', function (e) { if (e.target !== track) { held = true; clearInterval(timer); } });
+        track.addEventListener('focusout', function () { held = false; play(); });
+        document.addEventListener('visibilitychange', play);
+        root.querySelector('[data-gallery-prev]').addEventListener('click', function () { stopForGood(); go(nearest() - 1); track_('home_gallery_arrow', { dir: 'prev' }); });
+        root.querySelector('[data-gallery-next]').addEventListener('click', function () { stopForGood(); go(nearest() + 1); track_('home_gallery_arrow', { dir: 'next' }); });
+        var rz = null;
+        window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { jumpTo(nearest()); mark(); }, 120); });
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(function (en) { onScreen = en[0].isIntersecting; play(); }, { threshold: 0.3 }).observe(track);
+        } else { onScreen = true; play(); }
+      }
+      if (document.readyState !== 'loading') { start(); }
+      else { document.addEventListener('DOMContentLoaded', start, { once: true }); }
+    });
+  })();
+</script>
+
+{%- stylesheet -%}
+  .theinmag-home-gallery {
+    --hg-bg: var(--color-peach, #FCDDB8);
+    --hg-ink: var(--color-inky-purple-navy, #2A1F3D);
+    /* Above the mission section below, so that panel's shadow does not
+       draw a line across the join. The two panels read as one. */
+    position: relative;
+    z-index: 1;
+    background-color: var(--color-cream, #FBF6EA);
+    color: var(--hg-ink);
+    /* Same side gutter as the mission section below at every size, so
+       the two sand panels read as one (Ryan, 4 Dec). */
+    padding: 0 clamp(16px, 3vw, 32px);
+  }
+  .theinmag-home-gallery__panel {
+    position: relative;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: clamp(28px, 4vw, 52px) 0 clamp(8px, 1.5vw, 16px);
+    background-color: var(--hg-bg);
+    overflow: hidden;
+  }
+  .theinmag-home-gallery__panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: #F8C99E;
+    -webkit-mask: var(--dots-url) no-repeat left -240px top / auto 150%;
+    mask: var(--dots-url) no-repeat left -240px top / auto 150%;
+    opacity: 0.7;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .theinmag-home-gallery__header,
+  .theinmag-home-gallery__viewport,
+  .theinmag-home-gallery__foot { position: relative; z-index: 1; }
+
+  .theinmag-home-gallery__header { padding: 0 clamp(20px, 4vw, 64px); text-align: left; }
+  .theinmag-home-gallery__heading {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(28px, 5.4vw, 48px);
+    line-height: 1.14;
+    margin: 0;
+    max-width: 20ch;
+    color: var(--hg-ink);
+  }
+  .theinmag-home-gallery__swipe { position: relative; display: inline-block; white-space: nowrap; z-index: 0; }
+  .theinmag-home-gallery__swipe::before {
+    content: '';
+    position: absolute;
+    inset: 0.08em -0.2em 0.02em;
+    background-color: var(--color-cream, #FBF6EA);
+    border-radius: 4px 10px 5px 12px;
+    transform: rotate(-1.2deg);
+    z-index: -1;
+  }
+  /* The arrow stays on the same line as the swiped words at every width. */
+  .theinmag-home-gallery__keep { white-space: nowrap; }
+  .theinmag-home-gallery__arrow-art {
+    display: inline-block;
+    width: 1.5em;
+    height: auto;
+    margin: 0 0 -0.55em 0.25em;
+    color: var(--color-sandy-orange-dark, #D9783A);
+    vertical-align: baseline;
+  }
+  .theinmag-home-gallery__lede {
+    font-family: var(--font-body);
+    font-size: clamp(16px, 1.7vw, 19px);
+    line-height: 1.5;
+    max-width: 46ch;
+    margin: 12px 0 0;
+  }
+
+  /* ---------- The wall ---------- */
+  .theinmag-home-gallery__viewport { position: relative; margin-top: clamp(14px, 2vw, 24px); }
+  .theinmag-home-gallery__track {
+    /* --gh is how tall a piece hangs; --gw caps how wide, so a wide
+       spread never outgrows a phone. Pictures keep their own shape. */
+    --gh: min(42svh, 300px);
+    --gw: 60vw;
+    list-style: none;
+    margin: 0;
+    padding: 30px 20vw 36px;
+    display: flex;
+    align-items: center; /* hung on a shared centre line, like a gallery wall */
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .theinmag-home-gallery__track::-webkit-scrollbar { display: none; }
+  .theinmag-home-gallery__track:focus-visible { outline: 2px solid var(--hg-ink); outline-offset: -4px; }
+  .theinmag-home-gallery__piece {
+    flex: 0 0 auto;
+    scroll-snap-align: center;
+    position: relative;
+    transition: transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.5s ease;
+    transform-origin: center 40%;
+    cursor: pointer;
+  }
+  @media (max-width: 749px) { .theinmag-home-gallery__piece[data-wide] { display: none; } }
+  .theinmag-home-gallery__figure { margin: 0; display: flex; flex-direction: column; align-items: flex-start; }
+  .theinmag-home-gallery__mat {
+    display: block;
+    /* Always the middle of its slot, even when the label is the wider of the two. */
+    align-self: center;
+    padding: 9px;
+    background-color: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(42, 31, 61, 0.18), 0 14px 30px rgba(123, 79, 158, 0.22);
+  }
+  .theinmag-home-gallery__img {
+    display: block;
+    height: min(var(--gh), calc(var(--gw) / var(--ar)));
+    width: auto;
+    aspect-ratio: var(--ar);
+    max-width: none;
+    background-color: var(--color-cream, #FBF6EA);
+  }
+  /* A page from the mag hangs as a page: no mat, a soft page edge. */
+  .theinmag-home-gallery__piece--page .theinmag-home-gallery__mat { padding: 0; border-radius: 3px; overflow: hidden; }
+  /* A photo of the real mag hangs as a print with a deeper foot. */
+  .theinmag-home-gallery__piece--photo .theinmag-home-gallery__mat { padding: 9px 9px 26px; }
+
+  /* The museum label. */
+  .theinmag-home-gallery__label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 14px 0 0 6px;
+    padding: 9px 13px 10px;
+    background-color: var(--color-cream, #FBF6EA);
+    border-left: 3px solid var(--hg-ink);
+    box-shadow: 0 2px 8px rgba(42, 31, 61, 0.12);
+    max-width: 62vw;
+    text-align: left;
+  }
+  .theinmag-home-gallery__mag { font-family: var(--font-heading); font-size: 13px; line-height: 1.2; letter-spacing: 0.02em; }
+  .theinmag-home-gallery__credit { font-family: var(--font-body); font-weight: 700; font-size: 14px; line-height: 1.3; }
+  .theinmag-home-gallery__type { font-family: var(--font-body); font-size: 12.5px; line-height: 1.3; opacity: 0.78; }
+
+  /* Once the script is running: the piece in front stands square and
+     sharp, its neighbours hang back a touch, a little off level. */
+  .theinmag-home-gallery.is-ready .theinmag-home-gallery__piece { transform: scale(0.78) rotate(-1.4deg); opacity: 0.78; }
+  .theinmag-home-gallery.is-ready .theinmag-home-gallery__piece:nth-child(even) { transform: scale(0.78) rotate(1.2deg); }
+  .theinmag-home-gallery.is-ready .theinmag-home-gallery__piece:nth-child(3n) { transform: scale(0.78) rotate(-0.5deg) translateY(10px); }
+  .theinmag-home-gallery.is-ready .theinmag-home-gallery__piece.is-active { transform: scale(1.1); opacity: 1; cursor: default; z-index: 2; }
+
+  /* Arrows at every size (Ryan, 4 Dec: on a phone there was no obvious
+     way to flick through). Small on phones, sat over the peeking
+     neighbours either side. */
+  .theinmag-home-gallery__nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: calc(50% - 34px);
+    width: 36px;
+    height: 36px;
+    margin-top: -18px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid var(--hg-ink);
+    background-color: #FFFFFF;
+    color: var(--hg-ink);
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 3;
+    box-shadow: 0 3px 0 var(--hg-ink);
+  }
+  .theinmag-home-gallery__nav--prev { left: 0; }
+  .theinmag-home-gallery__nav--next { right: 0; }
+  .theinmag-home-gallery__nav:focus-visible { background-color: var(--color-yellow); outline: none; }
+
+  /* ---------- Under the wall ---------- */
+  .theinmag-home-gallery__foot {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 4px clamp(20px, 4vw, 64px) clamp(16px, 2vw, 24px);
+  }
+  .theinmag-home-gallery__count { margin: 0 0 18px; }
+  .theinmag-home-gallery__count-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(34px, 5vw, 52px);
+    line-height: 1;
+    color: var(--hg-ink);
+  }
+  .theinmag-home-gallery__tiles { display: inline-flex; align-items: flex-end; gap: 4px; perspective: 400px; }
+  /* A scoreboard tile: white card, a seam across the middle, flips over when its number changes. */
+  .theinmag-home-gallery__tile {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 0.82em;
+    height: 1.3em;
+    padding-top: 0.06em;
+    background-color: #FFFFFF;
+    border-radius: 0.14em;
+    box-shadow: 0 1px 2px rgba(42, 31, 61, 0.2), 0 6px 14px rgba(123, 79, 158, 0.2);
+    font-variant-numeric: tabular-nums;
+    transform-origin: 50% 50%;
+    backface-visibility: hidden;
+  }
+  .theinmag-home-gallery__tile::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    height: 1px;
+    background-color: rgba(42, 31, 61, 0.16);
+  }
+  .theinmag-home-gallery__tile--comma { width: auto; height: auto; padding: 0; background: none; box-shadow: none; align-self: flex-end; }
+  .theinmag-home-gallery__tile--comma::after { display: none; }
+  .theinmag-home-gallery__tile.is-flip { animation: theinmag-home-gallery-flip 0.16s ease-out; }
+  @keyframes theinmag-home-gallery-flip {
+    0% { transform: rotateX(-88deg); filter: brightness(0.82); }
+    100% { transform: rotateX(0); filter: none; }
+  }
+  .theinmag-home-gallery__count-label { margin: 10px 0 0; font-family: var(--font-body); font-size: clamp(15px, 1.6vw, 18px); line-height: 1.35; }
+  .theinmag-home-gallery__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+  .theinmag-home-gallery .theinmag-home-gallery__cta { font-size: 20px; padding: 15px 30px; cursor: pointer; }
+  .theinmag-home-gallery__in { font-size: 1.3em; line-height: 0.8; }
+  .theinmag-home-gallery__reviews { width: 100%; max-width: 460px; }
+  .theinmag-home-gallery__reviews-stack { display: grid; }
+  .theinmag-home-gallery__review {
+    grid-area: 1 / 1;
+    margin: 0;
+    padding: 16px 18px;
+    background-color: #FFFFFF;
+    border-radius: var(--radius-lg, 20px);
+    box-shadow: var(--shadow-card, 0 4px 16px rgba(42, 31, 61, 0.1));
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(6px);
+    transition: opacity 0.45s ease, transform 0.45s ease, visibility 0s linear 0.45s;
+  }
+  .theinmag-home-gallery__review.is-on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .theinmag-home-gallery__review-stars { color: var(--color-sandy-orange-dark, #D9783A); letter-spacing: 2px; font-size: 15px; }
+  .theinmag-home-gallery__review blockquote { margin: 6px 0 8px; padding: 0; border: 0; }
+  .theinmag-home-gallery__review blockquote p { margin: 0; font-family: var(--font-body); font-size: 15.5px; line-height: 1.5; font-style: normal; }
+  .theinmag-home-gallery__review figcaption { font-family: var(--font-body); font-size: 13px; font-weight: 700; }
+  .theinmag-home-gallery__review figcaption span { font-weight: 400; opacity: 0.78; }
+  .theinmag-home-gallery__reviews-nav { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 6px; }
+  .theinmag-home-gallery__reviews-arrow {
+    width: 44px; height: 44px; border: 0; background: none; cursor: pointer;
+    color: var(--hg-ink); font-size: 18px;
+  }
+  .theinmag-home-gallery__reviews-dots { display: inline-flex; }
+  .theinmag-home-gallery__reviews-dot {
+    position: relative; width: 26px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  }
+  .theinmag-home-gallery__reviews-dot::before {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    border-radius: 50%; border: 2px solid var(--hg-ink); box-sizing: border-box;
+  }
+  .theinmag-home-gallery__reviews-dot.is-on::before { background-color: var(--hg-ink); }
+  .theinmag-home-gallery__reviews-arrow:focus-visible,
+  .theinmag-home-gallery__reviews-dot:focus-visible { outline: 2px solid var(--hg-ink); outline-offset: -6px; border-radius: 8px; }
+
+  /* ---------- Get involved pop out ---------- */
+  .theinmag-home-gallery__dialog {
+    width: min(92vw, 720px);
+    max-height: 90svh;
+    padding: clamp(22px, 4vw, 36px);
+    border: 0;
+    border-radius: var(--radius-xl, 28px);
+    background-color: var(--color-cream, #FBF6EA);
+    color: var(--color-inky-purple-navy, #2A1F3D);
+    box-shadow: 0 24px 80px rgba(42, 31, 61, 0.4);
+  }
+  .theinmag-home-gallery__dialog::backdrop { background-color: rgba(42, 31, 61, 0.6); }
+  .theinmag-home-gallery__dialog-close-form { position: absolute; top: 8px; right: 8px; margin: 0; }
+  .theinmag-home-gallery__dialog-close {
+    width: 44px; height: 44px; border: 0; border-radius: 50%;
+    background: none; font-size: 28px; line-height: 1; cursor: pointer;
+    color: var(--color-inky-purple-navy, #2A1F3D);
+  }
+  .theinmag-home-gallery__dialog-title {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(24px, 4vw, 34px);
+    line-height: 1.15;
+    margin: 0 44px 18px 0;
+  }
+  .theinmag-home-gallery__choices { display: grid; gap: 58px 14px; margin-top: 62px; }
+  /* A random mINion peeks over each choice, wobbling like the 404 one. */
+  .theinmag-home-gallery__choice-minion { position: absolute; top: -58px; right: 18px; width: 84px; height: 76px; display: flex; align-items: flex-end; }
+  .theinmag-home-gallery__choice-minion .theinmag-pool-character__img { max-height: 76px; width: auto; max-width: 100%; margin: 0 auto; }
+  .theinmag-home-gallery__choice {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 20px;
+    border-radius: var(--radius-lg, 20px);
+    background-color: #FFFFFF;
+    box-shadow: var(--shadow-card, 0 4px 16px rgba(42, 31, 61, 0.1));
+    color: inherit;
+    text-decoration: none;
+  }
+  .theinmag-home-gallery__choice:focus-visible { outline: 3px solid var(--color-inky-purple-navy, #2A1F3D); outline-offset: 2px; }
+  .theinmag-home-gallery__choice-title { font-family: var(--font-heading); font-size: 21px; line-height: 1.2; }
+  .theinmag-home-gallery__choice-text { font-family: var(--font-body); font-size: 15.5px; line-height: 1.5; flex: 1; }
+  .theinmag-home-gallery__choice-btn { margin-top: 6px; font-size: 16px; padding: 12px 22px; }
+
+  @media (min-width: 750px) {
+    .theinmag-home-gallery__heading { max-width: none; }
+    .theinmag-home-gallery__label { max-width: 300px; }
+    .theinmag-home-gallery.is-ready .theinmag-home-gallery__piece.is-active { transform: scale(1.18); }
+    .theinmag-home-gallery__nav { width: 40px; height: 40px; margin-top: -20px; }
+    .theinmag-home-gallery__nav--prev { left: 8px; }
+    .theinmag-home-gallery__nav--next { right: 8px; }
+    .theinmag-home-gallery__track { --gh: clamp(240px, 44vh, 430px); --gw: 62vw; gap: 30px; padding: 46px 30% 50px; }
+    .theinmag-home-gallery__mat { padding: 12px; }
+    .theinmag-home-gallery__piece--photo .theinmag-home-gallery__mat { padding: 12px 12px 34px; }
+    .theinmag-home-gallery__mag { font-size: 14px; }
+    .theinmag-home-gallery__credit { font-size: 15px; }
+    .theinmag-home-gallery__foot { flex-direction: row; align-items: center; justify-content: space-between; gap: 32px; }
+    .theinmag-home-gallery__choices { gap: 14px; }
+    .theinmag-home-gallery__choices { grid-template-columns: 1fr 1fr; }
+  }
+  @media (min-width: 990px) {
+    .theinmag-home-gallery__nav { top: calc(46px + var(--nav-y, 190px)); width: 48px; height: 48px; margin-top: -24px; font-size: 20px; }
+    .theinmag-home-gallery__nav--prev { left: clamp(16px, 3vw, 40px); }
+    .theinmag-home-gallery__nav--next { right: clamp(16px, 3vw, 40px); }
+  }
+  @media (hover: hover) {
+    .theinmag-home-gallery__nav:hover { background-color: var(--color-yellow); translate: 0 2px; box-shadow: 0 2px 0 var(--hg-ink); }
+  }
+  /* Short laptops: hang the wall lower so the heading, a whole piece
+     and its label fit one screen. */
+  @media (min-width: 750px) and (max-height: 760px) {
+    .theinmag-home-gallery__track { --gh: clamp(200px, 40vh, 300px); }
+    .theinmag-home-gallery__nav { --nav-y: 140px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theinmag-home-gallery__piece, .theinmag-home-gallery__review { transition: none; }
+    .theinmag-home-gallery__tile.is-flip { animation: none; }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "Home gallery (published)",
+  "tag": "section",
+  "class": "theinmag-home-gallery-section",
+  "max_blocks": 8,
+  "settings": [
+    { "type": "text", "id": "heading_lead", "label": "Heading, first part", "default": "Take a squizz at some" },
+    { "type": "text", "id": "heading_swipe", "label": "Heading, words on the swipe", "default": "published creations" },
+    { "type": "text", "id": "lede", "label": "Line under the heading" },
+    { "type": "range", "id": "interval", "label": "Seconds on each piece", "min": 3, "max": 9, "step": 0.5, "default": 4, "unit": "s" },
+    { "type": "header", "content": "The count" },
+    { "type": "number", "id": "count", "label": "Creations sent in (true figure)", "info": "Leave empty to hide the count." },
+    { "type": "text", "id": "count_word", "label": "Word beside the tiles", "default": "creations" },
+    { "type": "text", "id": "count_label", "label": "Line under the tiles", "default": "sent in by kids all around Australia" },
+    { "type": "text", "id": "count_url", "label": "Live count address (optional)", "info": "Returns {\"count\": 1234}. Empty = the number above only." },
+    { "type": "header", "content": "Get involved" },
+    { "type": "text", "id": "cta_label", "label": "Button", "default": "Get involved" },
+    { "type": "text", "id": "dialog_title", "label": "Pop out heading", "default": "Two ways to get involved" },
+    { "type": "text", "id": "choice_1_title", "label": "Choice 1 title", "default": "Get it in the letterbox" },
+    { "type": "textarea", "id": "choice_1_text", "label": "Choice 1 text" },
+    { "type": "text", "id": "choice_1_button", "label": "Choice 1 button", "default": "Grab a membership" },
+    { "type": "url", "id": "choice_1_link", "label": "Choice 1 link" },
+    { "type": "text", "id": "choice_2_title", "label": "Choice 2 title", "default": "Get published" },
+    { "type": "textarea", "id": "choice_2_text", "label": "Choice 2 text" },
+    { "type": "text", "id": "choice_2_button", "label": "Choice 2 button", "default": "Send in a creation" },
+    { "type": "url", "id": "choice_2_link", "label": "Choice 2 link" },
+    { "type": "header", "content": "Reviews beside the button" },
+    { "type": "range", "id": "review_interval", "label": "Seconds on each review", "info": "Keep it different to the gallery so the two never move together.", "min": 5, "max": 12, "step": 0.5, "default": 6.5, "unit": "s" }
+  ],
+  "blocks": [
+    {
+      "type": "review",
+      "name": "Review",
+      "settings": [
+        { "type": "textarea", "id": "body", "label": "Review (word for word)" },
+        { "type": "text", "id": "name", "label": "Reviewer" },
+        { "type": "text", "id": "context", "label": "Context line" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Home gallery (published)" }]
+}
+{% endschema %}

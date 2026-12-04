@@ -1,0 +1,308 @@
+{%- comment -%}
+  theinmag-home-hero
+  Homepage video hero (4 Dec 2026). Replaces the two-photo split after
+  feedback that visitors could not tell what the mag is. Same engine as
+  theinmag-gift-hero: one silent looping video behind white copy.
+
+  - Two separate cuts: an upright one for phones, a wide one from 750px.
+    Only one ever downloads. The poster is the LCP; the video has no src
+    in markup and is never loaded for reduced-motion visitors.
+  - The footage is darkened in CSS (flat darken + scrim), not baked in,
+    so the words can be tuned without a re-export. White on scrim only,
+    never a coloured block over photography (design system 5.3).
+  - The h1 and subhead are the LOCKED homepage lines.
+{%- endcomment -%}
+
+{%- liquid
+  assign grid = shop.metafields.judgeme.reviews_grid.value
+  assign jm_count = grid.number_of_reviews | default: 0 | plus: 0
+  assign jm_rating = grid.average_rating | default: 0 | plus: 0
+  assign video_url = section.settings.video_url
+  assign poster_url = section.settings.poster_url
+  assign video_wide_url = section.settings.video_wide_url
+  assign poster_wide_url = section.settings.poster_wide_url
+  # A value that is not a full URL is a theme asset file name.
+  unless video_url contains '//'
+    assign video_url = video_url | asset_url
+  endunless
+  unless poster_url contains '//'
+    assign poster_url = poster_url | asset_url
+  endunless
+  unless video_wide_url contains '//'
+    assign video_wide_url = video_wide_url | asset_url
+  endunless
+  unless poster_wide_url contains '//'
+    assign poster_wide_url = poster_wide_url | asset_url
+  endunless
+  assign headline = section.settings.headline | newline_to_br
+  assign em = section.settings.emphasis | strip
+  if em != blank
+    assign em_html = '<span class="theinmag-home-hero__em">' | append: em | append: '</span>'
+    assign headline = headline | replace: em, em_html
+  endif
+-%}
+
+<section class="theinmag-home-hero" data-theinmag-home-hero aria-labelledby="theinmag-home-hero-heading">
+  <div class="theinmag-home-hero__inner">
+    <div class="theinmag-home-hero__media" aria-hidden="true">
+      <picture>
+        <source media="(min-width: 750px)" srcset="{{ poster_wide_url }}">
+        <img
+          class="theinmag-home-hero__poster"
+          src="{{ poster_url }}"
+          alt=""
+          width="720"
+          height="1280"
+          loading="eager"
+          fetchpriority="high"
+        >
+      </picture>
+      <video
+        class="theinmag-home-hero__video"
+        muted
+        loop
+        playsinline
+        preload="none"
+        data-src="{{ video_url }}"
+        data-src-wide="{{ video_wide_url }}"
+      ></video>
+      <span class="theinmag-home-hero__scrim"></span>
+    </div>
+
+    <div class="theinmag-home-hero__copy">
+      <h1 id="theinmag-home-hero-heading" class="theinmag-home-hero__heading">{{ headline }}</h1>
+      {%- if section.settings.subhead != blank -%}
+        <p class="theinmag-home-hero__subhead">{{ section.settings.subhead }}</p>
+      {%- endif -%}
+      <div class="theinmag-home-hero__ctas">
+        {%- if section.settings.cta_primary_label != blank -%}
+          <a class="theinmag-btn theinmag-btn--primary theinmag-home-hero__cta" href="{{ section.settings.cta_primary_link }}" data-home-hero-cta="primary">{{ section.settings.cta_primary_label }}</a>
+        {%- endif -%}
+        {%- if section.settings.cta_secondary_label != blank -%}
+          <a class="theinmag-btn theinmag-btn--secondary-on-image theinmag-home-hero__cta-2" href="{{ section.settings.cta_secondary_link }}" data-home-hero-cta="secondary">{{ section.settings.cta_secondary_label }}</a>
+        {%- endif -%}
+      </div>
+      {%- if section.settings.show_rating and jm_count >= 20 -%}
+        <p class="theinmag-home-hero__rating">
+          <span class="theinmag-home-hero__stars" aria-hidden="true">★★★★★</span>
+          <a href="/pages/reviews">{{ jm_rating | round: 1 }} out of 5 from {{ jm_count }} reviews</a>
+        </p>
+      {%- endif -%}
+    </div>
+
+    <button type="button" class="theinmag-home-hero__pause" data-home-hero-pause aria-pressed="false" hidden>
+      <span data-home-hero-pause-label>Pause video</span>
+    </button>
+  </div>
+</section>
+
+<script>
+  (function () {
+    var root = document.querySelector('[data-theinmag-home-hero]');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = '1';
+    var video = root.querySelector('video');
+    var btn = root.querySelector('[data-home-hero-pause]');
+    var label = root.querySelector('[data-home-hero-pause-label]');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (video && !reduce) {
+      var wide = window.matchMedia && window.matchMedia('(min-width: 750px)').matches;
+      var src = (wide && video.getAttribute('data-src-wide')) || video.getAttribute('data-src');
+      if (src) {
+        video.addEventListener('playing', function () {
+          root.classList.add('is-playing');
+          if (btn) btn.hidden = false;
+        }, { once: true });
+        video.src = src;
+        var p = video.play();
+        if (p && p.catch) p.catch(function () { /* autoplay refused: the poster stays */ });
+        /* A looping video needs a way to stop it (WCAG 2.2.2). */
+        if (btn) btn.addEventListener('click', function () {
+          var paused = !video.paused;
+          if (paused) { video.pause(); } else { video.play(); }
+          btn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+          if (label) label.textContent = paused ? 'Play video' : 'Pause video';
+        });
+        /* Do not burn battery off screen. */
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(function (en) {
+            if (btn && btn.getAttribute('aria-pressed') === 'true') return;
+            if (en[0].isIntersecting) { var q = video.play(); if (q && q.catch) q.catch(function () {}); } else { video.pause(); }
+          }, { threshold: 0.1 }).observe(root);
+        }
+      }
+    }
+    root.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('[data-home-hero-cta]') : null;
+      if (!a) return;
+      try {
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'home_hero_cta_click', { home_cta: a.getAttribute('data-home-hero-cta'), page_path: window.location.pathname });
+        }
+      } catch (err) { /* analytics never blocks a click */ }
+    });
+  })();
+</script>
+
+{%- stylesheet -%}
+  .theinmag-home-hero {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--color-inky-purple-navy);
+    isolation: isolate;
+  }
+  .theinmag-home-hero__inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    /* Phones: tall enough to feel like a film, short enough that the
+       gallery heading peeks in under it. */
+    min-height: min(78svh, 660px);
+  }
+  .theinmag-home-hero__media { position: absolute; inset: 0; }
+  .theinmag-home-hero__poster,
+  .theinmag-home-hero__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    /* Upright cut: faces and the mag sit in the top two thirds, the
+       words take the bottom third. */
+    object-position: center 30%;
+  }
+  .theinmag-home-hero__video { opacity: 0; transition: opacity 0.4s ease; }
+  .theinmag-home-hero.is-playing .theinmag-home-hero__video { opacity: 1; }
+  .theinmag-home-hero__scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(26, 18, 40, 0) 0%, rgba(26, 18, 40, 0.1) 38%, rgba(26, 18, 40, 0.78) 68%, rgba(26, 18, 40, 0.92) 100%),
+      rgba(26, 18, 40, 0.12);
+  }
+  .theinmag-home-hero__copy {
+    position: relative;
+    width: 100%;
+    padding: 0 20px clamp(26px, 6vw, 44px);
+    color: #FFFFFF;
+    text-align: left;
+  }
+  .theinmag-home-hero__heading {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(38px, 10.6vw, 64px);
+    line-height: 1.04;
+    margin: 0 0 12px;
+    color: #FFFFFF;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.45), 0 4px 24px rgba(0, 0, 0, 0.3);
+  }
+  .theinmag-home-hero__em { font-size: 1.12em; }
+  .theinmag-home-hero__subhead {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: clamp(16px, 1.8vw, 19px);
+    line-height: 1.45;
+    max-width: 30ch;
+    margin: 0 0 18px;
+    color: #FFFFFF;
+    text-shadow: 0 1px 10px rgba(26, 18, 40, 0.7);
+  }
+  .theinmag-home-hero__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .theinmag-home-hero .theinmag-home-hero__cta { font-size: 17px; padding: 14px 26px; }
+  /* The white outlined button (Ryan, 4 Dec): white words in a white
+     ring over the footage, filling purple on hover. */
+  .theinmag-home-hero .theinmag-home-hero__cta-2 { font-size: 15px; font-weight: 700; padding: 12px 22px; }
+  .theinmag-home-hero .theinmag-home-hero__cta-2:hover,
+  .theinmag-home-hero .theinmag-home-hero__cta-2:focus-visible {
+    background-color: var(--color-purple-dark);
+    border-color: var(--color-purple-dark);
+    color: #FFFFFF;
+  }
+  .theinmag-home-hero__rating {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    margin: 14px 0 0;
+  }
+  .theinmag-home-hero__rating a { color: #FFFFFF; text-underline-offset: 4px; }
+  .theinmag-home-hero__stars { color: var(--color-yellow); letter-spacing: 2px; font-size: 16px; }
+  .theinmag-home-hero__pause {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background-color: rgba(26, 18, 40, 0.55);
+    color: #FFFFFF;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .theinmag-home-hero__pause:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+
+  @media (min-width: 750px) {
+    /* Wide cut. The words sit on the left on a sideways scrim; every
+       wide clip is framed so the face or the mag sits right of centre. */
+    .theinmag-home-hero__inner { min-height: clamp(520px, 80vh, 820px); align-items: center; }
+    .theinmag-home-hero__poster,
+    .theinmag-home-hero__video { object-position: 70% center; }
+    .theinmag-home-hero__scrim {
+      background:
+        linear-gradient(90deg, rgba(26, 18, 40, 0.86) 0%, rgba(26, 18, 40, 0.66) 34%, rgba(26, 18, 40, 0.12) 68%, rgba(26, 18, 40, 0) 100%),
+        rgba(26, 18, 40, 0.1);
+    }
+    .theinmag-home-hero__copy {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: clamp(40px, 5vw, 72px) clamp(32px, 5vw, 64px);
+    }
+    /* Two lines, always: "kids" stays up beside "creative" (Ryan, 4 Dec). */
+    .theinmag-home-hero__heading { font-size: clamp(42px, 5.2vw, 76px); margin-bottom: 18px; white-space: nowrap; }
+    .theinmag-home-hero__subhead { font-size: clamp(18px, 1.6vw, 21px); max-width: 28ch; margin-bottom: 26px; }
+    .theinmag-home-hero .theinmag-home-hero__cta { font-size: 20px; padding: 17px 36px; }
+    .theinmag-home-hero .theinmag-home-hero__cta-2 { font-size: 17px; padding: 15px 28px; }
+    .theinmag-home-hero__pause { top: auto; bottom: 16px; right: 16px; }
+  }
+  /* Short laptops (1512x700 and the like): keep the next section's
+     heading in sight. */
+  @media (min-width: 750px) and (max-height: 760px) {
+    .theinmag-home-hero__inner { min-height: clamp(420px, 74vh, 560px); }
+    .theinmag-home-hero__heading { font-size: clamp(40px, 4.4vw, 60px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theinmag-home-hero__video { transition: none; }
+  }
+{%- endstylesheet -%}
+
+{% schema %}
+{
+  "name": "Home hero (video)",
+  "tag": "section",
+  "class": "theinmag-home-hero-section",
+  "settings": [
+    { "type": "textarea", "id": "headline", "label": "Headline (the page h1)", "default": "The magazine\nfor creative kids" },
+    { "type": "text", "id": "emphasis", "label": "Word to lift", "info": "Must appear in the headline exactly.", "default": "creative" },
+    { "type": "textarea", "id": "subhead", "label": "Subhead", "default": "Where Aussie kids get published - no ads, just creativity" },
+    { "type": "text", "id": "cta_primary_label", "label": "Main button", "default": "Grab a membership" },
+    { "type": "url", "id": "cta_primary_link", "label": "Main button link" },
+    { "type": "text", "id": "cta_secondary_label", "label": "Second link", "default": "Send in a creation" },
+    { "type": "url", "id": "cta_secondary_link", "label": "Second link goes to" },
+    { "type": "checkbox", "id": "show_rating", "label": "Show the live rating line", "default": true },
+    { "type": "header", "content": "Media (Shopify Files URLs)" },
+    { "type": "text", "id": "video_url", "label": "Phone video (upright MP4)" },
+    { "type": "text", "id": "poster_url", "label": "Phone poster image" },
+    { "type": "text", "id": "video_wide_url", "label": "Desktop video (wide MP4)" },
+    { "type": "text", "id": "poster_wide_url", "label": "Desktop poster image" }
+  ],
+  "presets": [{ "name": "Home hero (video)" }]
+}
+{% endschema %}

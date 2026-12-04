@@ -351,7 +351,31 @@
   }
   .theinmag-gift-reviews__name { font-weight: 700; }
   .theinmag-gift-reviews__context { opacity: 0.75; }
-  .theinmag-gift-reviews__arrow { display: none; }
+  /* Arrows at every size (Ryan, 4 Dec: phones had no obvious way to
+     flick through). Small at the screen edges on phones, bigger on desktop. */
+  .theinmag-gift-reviews__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    top: calc(50% + 14px);
+    width: 36px;
+    height: 36px;
+    margin-top: -18px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid var(--color-inky-purple-navy);
+    background-color: #FFFFFF;
+    color: var(--color-inky-purple-navy);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 3;
+    box-shadow: 0 3px 0 var(--color-inky-purple-navy);
+  }
+  .theinmag-gift-reviews__arrow--prev { left: 4px; }
+  .theinmag-gift-reviews__arrow--next { right: 4px; }
+  .theinmag-gift-reviews__arrow:focus-visible { background-color: var(--color-yellow); outline: none; }
   @media (min-width: 750px) {
     /* A long review gets a wider card, not a taller one. */
     .theinmag-gift-reviews__track { --card-w: 380px; gap: 22px; }
@@ -360,32 +384,13 @@
     .theinmag-gift-reviews__card--l { flex-basis: 520px; }
     .theinmag-gift-reviews__quote p { font-size: 17px; }
   }
-  @media (min-width: 990px) and (hover: hover) {
-    /* Arrows sit either side of the centre card, level with it. */
-    .theinmag-gift-reviews__arrow {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      position: absolute;
-      top: calc(50% + 14px);
-      width: 48px;
-      height: 48px;
-      margin-top: -24px;
-      border-radius: 50%;
-      border: 2px solid var(--color-inky-purple-navy);
-      background-color: #FFFFFF;
-      color: var(--color-inky-purple-navy);
-      font-size: 20px;
-      cursor: pointer;
-      z-index: 3;
-      box-shadow: 0 4px 0 var(--color-inky-purple-navy);
-    }
-    /* At the edges of the carousel, level with the cards, so they never
-       sit on top of a review someone is reading. */
+  @media (min-width: 990px) {
+    .theinmag-gift-reviews__arrow { width: 48px; height: 48px; margin-top: -24px; font-size: 20px; box-shadow: 0 4px 0 var(--color-inky-purple-navy); }
     .theinmag-gift-reviews__arrow--prev { left: clamp(16px, 3vw, 40px); }
     .theinmag-gift-reviews__arrow--next { right: clamp(16px, 3vw, 40px); }
-    .theinmag-gift-reviews__arrow:hover,
-    .theinmag-gift-reviews__arrow:focus-visible { background-color: var(--color-yellow); outline: none; translate: 0 2px; box-shadow: 0 2px 0 var(--color-inky-purple-navy); }
+  }
+  @media (hover: hover) {
+    .theinmag-gift-reviews__arrow:hover { background-color: var(--color-yellow); translate: 0 2px; box-shadow: 0 2px 0 var(--color-inky-purple-navy); }
   }
   @media (prefers-reduced-motion: reduce) {
     .theinmag-gift-reviews__track { transition: none; }
