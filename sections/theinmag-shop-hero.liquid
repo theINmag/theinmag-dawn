@@ -128,6 +128,13 @@
   endcomment
   assign banner_mode = section.settings.banner_mode | default: false
   assign heading_tag = 'h1'
+  comment
+    2026-12-04: only /pages/shop owns this h1. Reused on another page without
+    banner mode (e.g. /pages/instock) it was a second h1; now an h2 there.
+  endcomment
+  if template.suffix != 'shop'
+    assign heading_tag = 'h2'
+  endif
   if banner_mode
     assign heading_tag = 'h2'
     if hero_state == 'onsale'

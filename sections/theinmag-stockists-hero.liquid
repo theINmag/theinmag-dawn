@@ -29,8 +29,17 @@
   data-view="map"
   aria-labelledby="theinmag-stockists-h1"
 >
-  {%- comment -%} Visually-hidden H1 for AEO. The visible heading on the right column is the H2. {%- endcomment -%}
-  <h1 id="theinmag-stockists-h1" class="theinmag-stockists__sr">Where to buy theINmag in Australia</h1>
+  {%- comment -%}
+    2026-12-04 (Ryan): the visually-hidden "Where to buy theINmag in Australia" H1 is removed.
+    The visible heading is now the page H1 on /pages/stockists, and an H2 anywhere this
+    section is reused (e.g. /pages/instock, which has its own H1).
+  {%- endcomment -%}
+  {%- liquid
+    assign stockists_heading_tag = 'h2'
+    if template.suffix == 'stockists'
+      assign stockists_heading_tag = 'h1'
+    endif
+  -%}
 
   <div class="theinmag-stockists__stage">
 
@@ -61,7 +70,7 @@
     {%- comment -%} ----- Right: header + filters + list + CTA ----- {%- endcomment -%}
     <aside class="theinmag-stockists__panel" aria-label="Stockist list">
       <header class="theinmag-stockists__panel-head">
-        <h2 class="theinmag-stockists__heading">Find a stockist near you</h2>
+        <{{ stockists_heading_tag }} id="theinmag-stockists-h1" class="theinmag-stockists__heading">Find a stockist near you</{{ stockists_heading_tag }}>
         <p class="theinmag-stockists__sub">Our stockists really care about growing creative community in their patch of Australia. Find your nearest one - or order online.</p>
       </header>
 
