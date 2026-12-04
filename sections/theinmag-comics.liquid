@@ -1,0 +1,378 @@
+{%- comment -%}
+  theinmag-comics
+  /pages/comics: kids' comics in full. The page Mag12's printed QR code lands on,
+  built to grow issue by issue so the address never has to change.
+
+  Blocks:
+    feature  a long comic, every page stacked in reading order.
+    comic    a card in the wall below.
+  The images setting is one image per line, theme asset filename then pixel size
+  then alt text: theinmag-comic-ruby.jpg | 1800 | 1589 | Four panel comic of...
+  Width and height go on the img so nothing jumps or stretches while loading.
+
+  Credits follow the web rule: first name, town and state, age. Never a surname
+  or surname initial online, including inside the artwork (Mira's cover and page 7 have
+  it painted out). Words under a comic are the kid's own, verbatim.
+  Tapping any image opens it large in a native dialog that can be pinch zoomed.
+  Hyphens only, never em dashes.
+{%- endcomment -%}
+
+{%- liquid
+  assign features = section.blocks | where: 'type', 'feature'
+  assign comics = section.blocks | where: 'type', 'comic'
+  assign schema_items = ''
+-%}
+
+<div class="theinmag-comics" data-comics {{ section.shopify_attributes }}>
+  <header class="theinmag-comics__hero">
+    <h1 class="theinmag-comics__h1">{{ section.settings.heading | escape }}</h1>
+    <p class="theinmag-comics__lede">{{ section.settings.lede | escape }}</p>
+  </header>
+
+  {%- for block in features -%}
+    {%- assign lines = block.settings.images | newline_to_br | split: '<br />' -%}
+    <section class="theinmag-comics__feature" {{ block.shopify_attributes }}>
+      <div class="theinmag-comics__inner">
+        <h2 class="theinmag-comics__h2">{{ block.settings.heading | escape }}</h2>
+        <p class="theinmag-comics__credit">{{ block.settings.credit | escape }}</p>
+        <p class="theinmag-comics__words">{{ block.settings.words | escape }}</p>
+        <p class="theinmag-comics__intro">{{ block.settings.intro | escape }}</p>
+        <div class="theinmag-comics__pages">
+          {%- assign page_no = 0 -%}
+          {%- for line in lines -%}
+            {%- assign parts = line | strip | split: '|' -%}
+            {%- if parts.size == 4 -%}
+              {%- assign page_no = page_no | plus: 1 -%}
+              {%- assign file = parts[0] | strip -%}
+              {%- assign alt_text = parts[3] | strip -%}
+              <button type="button" class="theinmag-comics__open" data-comics-open aria-label="Open {{ block.settings.title_short | escape }} page {{ page_no }} larger">
+                <img src="{{ file | asset_url }}" alt="{{ alt_text | escape }}" width="{{ parts[1] | strip }}" height="{{ parts[2] | strip }}" {% if page_no > 1 or forloop.parentloop.index > 1 %}loading="lazy"{% else %}fetchpriority="high"{% endif %} decoding="async">
+              </button>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+      </div>
+    </section>
+  {%- endfor -%}
+
+  <section class="theinmag-comics__wall-band">
+    <div class="theinmag-comics__inner theinmag-comics__inner--wide">
+      <h2 class="theinmag-comics__h2">{{ section.settings.wall_heading | escape }}</h2>
+      <div class="theinmag-comics__wall">
+        {%- for block in comics -%}
+          {%- assign lines = block.settings.images | newline_to_br | split: '<br />' -%}
+          <article class="theinmag-comics__card" {{ block.shopify_attributes }}>
+            {%- for line in lines -%}
+              {%- assign parts = line | strip | split: '|' -%}
+              {%- if parts.size == 4 -%}
+                {%- assign file = parts[0] | strip -%}
+                {%- assign alt_text = parts[3] | strip -%}
+                <button type="button" class="theinmag-comics__open" data-comics-open aria-label="Open the comic by {{ block.settings.credit | split: ' │' | first | escape }} larger">
+                  <img src="{{ file | asset_url }}" alt="{{ alt_text | escape }}" width="{{ parts[1] | strip }}" height="{{ parts[2] | strip }}" loading="lazy" decoding="async">
+                </button>
+              {%- endif -%}
+            {%- endfor -%}
+            <p class="theinmag-comics__credit">{{ block.settings.credit | escape }}</p>
+            {%- if block.settings.words != blank -%}
+              <p class="theinmag-comics__words">{{ block.settings.words | escape }}</p>
+            {%- endif -%}
+          </article>
+        {%- endfor -%}
+      </div>
+    </div>
+  </section>
+
+  <section class="theinmag-comics__closer">
+    <h2 class="theinmag-comics__h2">{{ section.settings.closer_heading | escape }}</h2>
+    <p class="theinmag-comics__lede">{{ section.settings.closer_text | escape }}</p>
+    <a class="theinmag-comics__cta" href="{{ section.settings.closer_link }}">{{ section.settings.closer_label | escape }}</a>
+  </section>
+
+  <dialog class="theinmag-comics__dialog" data-comics-dialog aria-label="Comic, large view">
+    <button type="button" class="theinmag-comics__close" data-comics-close aria-label="Close">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <button type="button" class="theinmag-comics__nav theinmag-comics__nav--prev" data-comics-prev aria-label="Previous">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <img class="theinmag-comics__big" data-comics-big alt="">
+    <button type="button" class="theinmag-comics__nav theinmag-comics__nav--next" data-comics-next aria-label="Next">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </dialog>
+</div>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ImageGallery",
+      "name": {{ section.settings.heading | json }},
+      "description": {{ section.settings.lede | json }},
+      "url": "{{ shop.secure_url }}/pages/comics",
+      "isFamilyFriendly": true,
+      "publisher": { "@type": "Organization", "name": "theINmag", "url": "{{ shop.secure_url }}" },
+      "image": [
+        {%- assign first_item = true -%}
+        {%- for block in section.blocks -%}
+          {%- assign lines = block.settings.images | newline_to_br | split: '<br />' -%}
+          {%- for line in lines -%}
+            {%- assign parts = line | strip | split: '|' -%}
+            {%- if parts.size == 4 -%}
+              {%- assign file = parts[0] | strip -%}
+              {%- assign alt_text = parts[3] | strip -%}
+              {%- unless first_item -%},{%- endunless -%}
+              {%- assign first_item = false -%}
+              { "@type": "ImageObject", "contentUrl": {{ file | asset_url | prepend: 'https:' | json }}, "description": {{ alt_text | json }}, "creditText": {{ block.settings.credit | json }} }
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endfor -%}
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "{{ shop.secure_url }}" },
+        { "@type": "ListItem", "position": 2, "name": {{ section.settings.heading | json }}, "item": "{{ shop.secure_url }}/pages/comics" }
+      ]
+    }
+  ]
+}
+</script>
+
+<script>
+  (function () {
+    var root = document.querySelector('[data-comics]');
+    if (!root || root.__comicsInit) return;
+    root.__comicsInit = true;
+    var dialog = root.querySelector('[data-comics-dialog]');
+    var big = root.querySelector('[data-comics-big]');
+    var openers = Array.prototype.slice.call(root.querySelectorAll('[data-comics-open]'));
+    var at = 0;
+    var opener = null;
+
+    function show(i) {
+      at = (i + openers.length) % openers.length;
+      var img = openers[at].querySelector('img');
+      big.src = img.currentSrc || img.src;
+      big.alt = img.alt;
+    }
+    openers.forEach(function (btn, i) {
+      btn.addEventListener('click', function () {
+        opener = btn;
+        show(i);
+        dialog.showModal();
+      });
+    });
+    root.querySelector('[data-comics-close]').addEventListener('click', function () { dialog.close(); });
+    root.querySelector('[data-comics-prev]').addEventListener('click', function () { show(at - 1); });
+    root.querySelector('[data-comics-next]').addEventListener('click', function () { show(at + 1); });
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') show(at - 1);
+      if (e.key === 'ArrowRight') show(at + 1);
+    });
+    dialog.addEventListener('close', function () { if (opener) openers[at].focus(); });
+  })();
+</script>
+
+<style>
+  .theinmag-comics {
+    background: var(--color-cream);
+    color: var(--color-inky-purple-navy);
+    font-family: var(--font-body);
+  }
+  .theinmag-comics__hero {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: var(--space-3xl) var(--space-md) var(--space-xl);
+    text-align: center;
+  }
+  .theinmag-comics__h1,
+  .theinmag-comics__h2 {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    color: var(--color-inky-purple-navy);
+    margin: 0 0 var(--space-md);
+    line-height: 1.05;
+  }
+  .theinmag-comics__h1 { font-size: clamp(44px, 9vw, 84px); }
+  .theinmag-comics__h2 { font-size: clamp(30px, 5.5vw, 48px); }
+  .theinmag-comics__lede {
+    font-size: 18px;
+    line-height: 1.5;
+    margin: 0 auto;
+    max-width: 560px;
+  }
+  .theinmag-comics__inner {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 var(--space-md);
+  }
+  .theinmag-comics__inner--wide { max-width: 1240px; }
+  .theinmag-comics__feature { padding: var(--space-lg) 0 var(--space-3xl); }
+  .theinmag-comics__credit {
+    font-weight: 600;
+    font-size: 15px;
+    margin: 0 0 var(--space-sm);
+  }
+  .theinmag-comics__words {
+    font-size: 15px;
+    line-height: 1.5;
+    margin: 0 0 var(--space-sm);
+  }
+  .theinmag-comics__intro {
+    font-size: 16px;
+    line-height: 1.5;
+    margin: 0 0 var(--space-lg);
+  }
+  .theinmag-comics__pages {
+    display: grid;
+    gap: var(--space-lg);
+  }
+  .theinmag-comics__open {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: zoom-in;
+    box-shadow: 0 2px 10px rgba(42, 31, 61, 0.12);
+  }
+  .theinmag-comics__open:focus-visible,
+  .theinmag-comics__cta:focus-visible,
+  .theinmag-comics__close:focus-visible,
+  .theinmag-comics__nav:focus-visible {
+    outline: 3px solid var(--color-inky-purple-navy);
+    outline-offset: 3px;
+  }
+  .theinmag-comics__open img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .theinmag-comics__wall-band {
+    background: var(--color-lavender);
+    padding: var(--space-3xl) 0;
+  }
+  .theinmag-comics__wall-band .theinmag-comics__h2 {
+    text-align: center;
+    margin-bottom: var(--space-xl);
+  }
+  .theinmag-comics__wall {
+    column-count: 1;
+    column-gap: var(--space-lg);
+  }
+  .theinmag-comics__card {
+    break-inside: avoid;
+    margin: 0 0 var(--space-xl);
+  }
+  .theinmag-comics__card .theinmag-comics__open { margin-bottom: var(--space-sm); }
+  .theinmag-comics__closer {
+    padding: var(--space-3xl) var(--space-md);
+    text-align: center;
+  }
+  .theinmag-comics__cta {
+    display: inline-block;
+    margin-top: var(--space-lg);
+    padding: 14px 28px;
+    min-height: 48px;
+    border-radius: 999px;
+    background: var(--color-yellow);
+    color: var(--color-inky-purple-navy);
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 3px 0 var(--color-yellow-shadow);
+  }
+  .theinmag-comics__dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgba(42, 31, 61, 0.94);
+  }
+  .theinmag-comics__dialog[open] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .theinmag-comics__big {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    touch-action: pinch-zoom;
+  }
+  .theinmag-comics__close,
+  .theinmag-comics__nav {
+    position: absolute;
+    z-index: 1;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-cream);
+    color: var(--color-inky-purple-navy);
+    cursor: pointer;
+  }
+  .theinmag-comics__close { top: var(--space-md); right: var(--space-md); }
+  .theinmag-comics__nav { bottom: var(--space-md); }
+  .theinmag-comics__nav--prev { left: var(--space-md); }
+  .theinmag-comics__nav--next { right: var(--space-md); }
+  @media screen and (min-width: 750px) {
+    .theinmag-comics__wall { column-count: 2; }
+    .theinmag-comics__nav { bottom: auto; top: 50%; transform: translateY(-50%); }
+  }
+  @media screen and (min-width: 1100px) {
+    .theinmag-comics__wall { column-count: 3; }
+  }
+</style>
+
+{% schema %}
+{
+  "name": "Comics",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Comics by kids" },
+    { "type": "textarea", "id": "lede", "label": "Intro", "default": "Every comic here was drawn by a kid." },
+    { "type": "text", "id": "wall_heading", "label": "Wall heading", "default": "What else are kids drawing?" },
+    { "type": "text", "id": "closer_heading", "label": "Closer heading", "default": "Got a comic of your own?" },
+    { "type": "textarea", "id": "closer_text", "label": "Closer text", "default": "Draw it, snap a photo and send it in." },
+    { "type": "text", "id": "closer_label", "label": "Closer button", "default": "Send in your comic" },
+    { "type": "url", "id": "closer_link", "label": "Closer link" }
+  ],
+  "blocks": [
+    {
+      "type": "feature",
+      "name": "Long comic",
+      "settings": [
+        { "type": "text", "id": "heading", "label": "Heading" },
+        { "type": "text", "id": "title_short", "label": "Short title" },
+        { "type": "text", "id": "credit", "label": "Credit" },
+        { "type": "textarea", "id": "words", "label": "Kid's own words" },
+        { "type": "textarea", "id": "intro", "label": "Our intro line" },
+        { "type": "textarea", "id": "images", "label": "Images", "info": "One per line: asset filename | width | height | alt text" }
+      ]
+    },
+    {
+      "type": "comic",
+      "name": "Comic",
+      "settings": [
+        { "type": "text", "id": "credit", "label": "Credit" },
+        { "type": "textarea", "id": "words", "label": "Kid's own words" },
+        { "type": "textarea", "id": "images", "label": "Images", "info": "One per line: asset filename | width | height | alt text" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Comics" }]
+}
+{% endschema %}
