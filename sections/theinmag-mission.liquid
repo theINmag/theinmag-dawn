@@ -144,7 +144,7 @@
           endif
         -%}
         <li class="theinmag-mission__product-item" {{ block.shopify_attributes }}>
-          <a class="theinmag-mission__product" href="{{ block_link | default: '#' }}">
+          <a class="theinmag-mission__product{% if hover_src != blank %} theinmag-mission__product--has-hover{% endif %}" href="{{ block_link | default: '#' }}">
             <span class="theinmag-mission__product-frame">
               {%- if default_src != blank -%}
                 <img
@@ -745,8 +745,10 @@
     opacity: 0;
   }
 
-  .theinmag-mission__product:hover .theinmag-mission__product-image--default,
-  .theinmag-mission__product:focus-visible .theinmag-mission__product-image--default {
+  /* Only fade the photo out when there is a second photo to show
+     (2026-12-06: the Gifts tile has one photo and went blank on hover). */
+  .theinmag-mission__product--has-hover:hover .theinmag-mission__product-image--default,
+  .theinmag-mission__product--has-hover:focus-visible .theinmag-mission__product-image--default {
     opacity: 0;
   }
 
