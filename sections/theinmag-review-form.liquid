@@ -144,10 +144,31 @@
               if (rw && rw[id]) { rw[id].image_url = url; return true; }
               return false;
             }
-            if (apply()) return;
-            var t = setInterval(function () {
-              if (apply() || ++tries > 100) clearInterval(t);
-            }, 50);
+            if (!apply()) {
+              var t = setInterval(function () {
+                if (apply() || ++tries > 100) clearInterval(t);
+              }, 50);
+            }
+            /* 5 Dec 2026: the data rewrite above stopped being enough. The
+               widget now copies image_url before (or re-reads it after) this
+               runs, so the form still drew the portrait cover, cropped. Swap
+               the picture itself whenever the form draws it. Only the image
+               inside Judge.me's write-a-review modal is touched. */
+            function swap() {
+              var imgs = document.querySelectorAll('.jdgm-write-review-modal__product-image img');
+              for (var i = 0; i < imgs.length; i++) {
+                if (imgs[i].getAttribute('src') !== url) {
+                  imgs[i].removeAttribute('srcset');
+                  imgs[i].src = url;
+                }
+              }
+            }
+            function watch() {
+              swap();
+              new MutationObserver(swap).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset'] });
+            }
+            if (document.body) watch();
+            else document.addEventListener('DOMContentLoaded', watch);
           })();
         </script>
       {%- endif -%}
