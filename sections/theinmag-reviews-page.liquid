@@ -43,7 +43,7 @@
   class="theinmag-reviews-page"
   data-theinmag-reviews-page
   aria-labelledby="theinmag-reviews-page-heading"
-  style="{{ section_style }}"
+  style="{{ section_style }} --rp-dots: url('{{ 'Dots.png' | asset_url }}');"
 >
   <div class="theinmag-reviews-page__inner">
     <header class="theinmag-reviews-page__header">
@@ -272,6 +272,9 @@
        all repeats of what is already shown, fetch the next one too. */
     function load(added, firstNew) {
       page += 1;
+      /* Never chase the feed past its end: if it keeps handing back
+         repeats, stop instead of loading forever. */
+      if (page > Math.ceil(TOTAL / 25) + 3) { finish(); return Promise.resolve(firstNew); }
       return fetch(FEED + page)
         .then(function (r) { if (!r.ok) throw new Error('feed ' + r.status); return r.json(); })
         .then(function (data) {
@@ -335,11 +338,60 @@
     background-color: var(--rp-bg, #FBF6EA);
     color: var(--color-inky-purple-navy, #2A1F3D);
     padding: var(--rp-pt, 64px) clamp(16px, 3vw, 32px) var(--rp-pb, 80px);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Dots texture behind the reviews (Ryan, 7 Dec 2026). Same hand-drawn
+     Dots.png and peach tone as the homepage mission panel, used as a mask
+     so the colour stays in-system. The page grows as reviews load, so the
+     pattern continues down the page instead of stretching.
+
+     Two layers so it never reads as one stamp repeated: ::before pokes
+     out to the LEFT, ::after is the same image mirrored and pokes out to
+     the RIGHT. A striped second mask shows each layer only in alternate
+     bands down the page, so the dots swap sides as you scroll. */
+  .theinmag-reviews-page {
+    --rp-dw: clamp(700px, 95vw, 1400px);
+  }
+
+  .theinmag-reviews-page::before,
+  .theinmag-reviews-page::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-wave-peach, #F8C99E);
+    -webkit-mask-repeat: repeat-y, no-repeat;
+    mask-repeat: repeat-y, no-repeat;
+    -webkit-mask-size: var(--rp-dw) auto, 100% 100%;
+    mask-size: var(--rp-dw) auto, 100% 100%;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.7;
+  }
+
+  .theinmag-reviews-page::before {
+    -webkit-mask-image: var(--rp-dots), repeating-linear-gradient(to bottom, #000 0, #000 var(--rp-dw), transparent var(--rp-dw), transparent calc(var(--rp-dw) * 2));
+    mask-image: var(--rp-dots), repeating-linear-gradient(to bottom, #000 0, #000 var(--rp-dw), transparent var(--rp-dw), transparent calc(var(--rp-dw) * 2));
+    -webkit-mask-position: calc(var(--rp-dw) * -0.4) 0, 0 0;
+    mask-position: calc(var(--rp-dw) * -0.4) 0, 0 0;
+  }
+
+  .theinmag-reviews-page::after {
+    transform: scaleX(-1);
+    -webkit-mask-image: var(--rp-dots), repeating-linear-gradient(to bottom, transparent 0, transparent var(--rp-dw), #000 var(--rp-dw), #000 calc(var(--rp-dw) * 2));
+    mask-image: var(--rp-dots), repeating-linear-gradient(to bottom, transparent 0, transparent var(--rp-dw), #000 var(--rp-dw), #000 calc(var(--rp-dw) * 2));
+    -webkit-mask-position: calc(var(--rp-dw) * -0.4) calc(var(--rp-dw) * 0.35), 0 0;
+    mask-position: calc(var(--rp-dw) * -0.4) calc(var(--rp-dw) * 0.35), 0 0;
   }
 
   .theinmag-reviews-page__inner {
     max-width: 940px;
     margin: 0 auto;
+    position: relative;
+    z-index: 1;
   }
 
   .theinmag-reviews-page__header {
