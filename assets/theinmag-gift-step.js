@@ -673,6 +673,9 @@
         if (doneWrap) doneWrap.hidden = !wrapActive();
         if (doneKid) doneKid.hidden = selfWrapActive();
         if (doneSelf) doneSelf.hidden = !selfWrapActive();
+        // Memberships keep "Go to checkout"; a single mag gift reads "Got it".
+        var goBtn = root.querySelector('[data-tgd-go]');
+        if (goBtn) goBtn.textContent = state.membership ? 'Go to checkout' : 'Got it';
       }
       // Focus the slide's first control (title for screen readers on later slides)
       setTimeout(function () {
@@ -786,9 +789,9 @@
         if (state.membership) {
           show('wrap');
         } else {
-          // Single mags: nothing more to ask. A quick "Sounds good!", then checkout.
-          show('no');
-          noTimer = setTimeout(goCheckout, 700);
+          // Single mags: nothing more to ask, but a gift still gets the
+          // delivery address reminder, with a "Got it" button (Ryan, 6 Dec 2026).
+          show('done');
         }
       });
     });
