@@ -616,6 +616,62 @@ cart-drawer.is-empty .drawer__footer {
   flex: 1;
   width: 100%;
 }
+/* One-line "what this is" sentence on the Membership and Digital Stack
+   tiles (passed in by theinmag-cart-featured.liquid). On /cart it sits
+   straight under the title, above the Join / Add controls (Ryan,
+   2026-12-09), so the buy controls are pushed after it with `order`. */
+.theinmag-cart-featured__item .theinmag-bundle-tile__blurb {
+  order: 1;
+  margin: 0 12px 10px;
+  font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(42, 31, 61, 0.78);
+}
+.theinmag-cart-featured__item > .theinmag-bundle-tile > .theinmag-bundle-tile__join,
+.theinmag-cart-featured__item > .theinmag-bundle-tile > .theinmag-bundle-tile__row,
+.theinmag-cart-featured__item > .theinmag-bundle-tile > .theinmag-bundle-tile__learn-more {
+  order: 2;
+}
+/* Under 600px the grid is one tile per row. A stacked tile there puts a
+   full-width 3:4 cover on screen (516x688 at a 563px window, taller than
+   the viewport; 2,500px of scroll for four tiles on a phone). So in the
+   one-column range the tile lies on its side: cover on the left at its
+   own 3:4 proportions, title + Add rows on the right. Cart only - the
+   /shop grid keeps its stacked tile. (2026-12-09) */
+@media (max-width: 599px) {
+  .theinmag-cart-featured__grid {
+    gap: 14px;
+  }
+  .theinmag-cart-featured__item > .theinmag-bundle-tile {
+    display: grid;
+    grid-template-columns: clamp(96px, 34vw, 150px) minmax(0, 1fr);
+    /* Six auto rows for the content, then a spare 1fr row that soaks up
+       any leftover height so the content rows stay packed at the top. */
+    grid-template-rows: repeat(6, auto) 1fr;
+    height: auto;
+  }
+  .theinmag-cart-featured__item > .theinmag-bundle-tile > * {
+    grid-column: 2;
+  }
+  .theinmag-cart-featured__item > .theinmag-bundle-tile > .theinmag-bundle-tile__cover {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: start;
+  }
+}
+/* Smallest phones: trim the Add button so the Print / price / Add row
+   still fits beside the cover. */
+@media (max-width: 359px) {
+  .theinmag-cart-featured__item > .theinmag-bundle-tile {
+    grid-template-columns: 92px minmax(0, 1fr);
+  }
+  .theinmag-cart-featured__item .theinmag-bundle-tile__add {
+    min-width: 64px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
 
 /* ---------------------------------------------------------------
    Shared product tile (theinmag-bundle-tile, shop context).

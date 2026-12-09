@@ -75,13 +75,17 @@
 
         {%- comment -%} Membership keeps the shop's curated photo cover. {%- endcomment -%}
         {%- assign tile_cover = '' -%}
+        {%- assign tile_blurb = '' -%}
         {%- if product.handle == 'membership' -%}
           {%- assign tile_cover = 'membershipimage.jpg' -%}
           {%- assign show_membership_popup = true -%}
+          {%- assign tile_blurb = section.settings.membership_blurb -%}
+        {%- elsif product.handle == 'digital-stack' -%}
+          {%- assign tile_blurb = section.settings.digital_stack_blurb -%}
         {%- endif -%}
 
         <li class="theinmag-cart-featured__item">
-          {% render 'theinmag-bundle-tile', product: product, context: 'shop', cover_filename: tile_cover %}
+          {% render 'theinmag-bundle-tile', product: product, context: 'shop', cover_filename: tile_cover, blurb: tile_blurb %}
         </li>
         {%- assign tile_count = tile_count | plus: 1 -%}
       {%- endfor -%}
@@ -225,6 +229,20 @@
       "step": 1,
       "label": "Max tiles",
       "default": 4
+    },
+    {
+      "type": "text",
+      "id": "membership_blurb",
+      "label": "Membership tile sentence",
+      "default": "Letterbox excitement every February, June and October.",
+      "info": "One line under the Membership title. Blank hides it."
+    },
+    {
+      "type": "text",
+      "id": "digital_stack_blurb",
+      "label": "Digital Stack tile sentence",
+      "default": "Every issue we have made, in digital form.",
+      "info": "One line under the Digital Stack title. Blank hides it."
     },
     {
       "type": "checkbox",
