@@ -15,7 +15,14 @@
         "hero_image_filename": "mag08-01-cover-MOCKUP.jpg",
         "hero_image_alt": "theINmag cover mockup.",
         "padding_top": 0,
-        "padding_bottom": 0
+        "padding_bottom": 0,
+        "onsale_headline": "Well, lookie here!!",
+        "onsale_hide_price": true,
+        "onsale_primary_label": "Single issues",
+        "onsale_primary_url": "#shop-grid",
+        "onsale_secondary_label": "Membership",
+        "onsale_secondary_url": "/products/membership",
+        "hide_rating_mobile": true
       }
     },
     "categories": {
@@ -110,7 +117,8 @@
       ],
       "settings": {
         "default_message": "Our mission is <strong>empowering</strong> kids, and <strong>supporting</strong> parents and teachers.",
-        "social_proof_text": "<strong>20,000+</strong> magazines in Aussie kids' hands. <strong>And counting.</strong>"
+        "social_proof_text": "<strong>20,000+</strong> magazines in Aussie kids' hands. <strong>And counting.</strong>",
+        "gap_above": 40
       }
     },
     "trust_strip": {
@@ -154,55 +162,92 @@
       }
     },
     "reviews": {
-      "type": "theinmag-reviews",
-      "settings": {
-        "heading": "What families are saying",
-        "subhead": "Real reviews from parents, teachers and grandparents.",
-        "use_judgeme_widget": false,
-        "review_count": 0,
-        "use_judgeme_cards": true,
-        "judgeme_card_count": 4,
-        "show_cta": true,
-        "cta_label": "Read all reviews",
-        "cta_link": "/pages/reviews",
-        "padding_top": 72,
-        "padding_bottom": 80
-      }
-    },
-    "cta_closer": {
-      "type": "theinmag-behind-the-mag-cta",
+      "type": "theinmag-gift-reviews",
       "blocks": {
-        "membership": {
-          "type": "cta_card",
+        "r1": {
+          "type": "review",
           "settings": {
-            "body": "Three issues a year, straight to your kid's letterbox. Never miss a drop, and save a few dollars per issue.",
-            "button_label": "Get a Membership",
-            "link": "/products/membership",
-            "button_style": "yellow_stamp",
-            "color": "lavender",
-            "fallback_filename": "behind-the-mag-cta-membership.jpg",
-            "image_alt": "A theINmag membership pack landing in an Aussie letterbox."
+            "body": "So cool! We absolutely love the in mag!",
+            "name": "Samantha D.",
+            "context": ""
           }
         },
-        "send_in": {
-          "type": "cta_card",
+        "r2": {
+          "type": "review",
           "settings": {
-            "body": "Drawings, stories, photos, jokes, puzzles - anything they're proud of. Real Aussie kids fill every page.",
-            "button_label": "Send IN a creation",
-            "link": "/pages/send-in",
-            "button_style": "yellow_stamp",
-            "color": "cream",
-            "fallback_filename": "behind-the-mag-cta-send-in.jpg",
-            "image_alt": "A pile of kid creations ready to be sent in to theINmag."
+            "body": "What an amazing collection of art! It is mindblowing seeing what their little minds can imagine and create. We are already looking forward to the next release 😃",
+            "name": "Santiago",
+            "context": ""
+          }
+        },
+        "r3": {
+          "type": "review",
+          "settings": {
+            "body": "The magazine is wrapped up under our Christmas tree, ready for our budding artist to discover she is now a published artist! What a wonderful way to give kids the feeling of seeing their art roam wild outside the home :)",
+            "name": "Phuong C.",
+            "context": ""
+          }
+        },
+        "r4": {
+          "type": "review",
+          "settings": {
+            "body": "Just love theINmag. So so happy with this purchase. My daughter's eyes are currently glued to the magazine. What a wonderful ad free and artistic medium for creative inspiration and growth.",
+            "name": "Kathryn",
+            "context": ""
+          }
+        },
+        "r5": {
+          "type": "review",
+          "settings": {
+            "body": "What an amazing idea! We love this magazine, it sits on the coffee table and gets picked up constantly.",
+            "name": "Tsh",
+            "context": ""
+          }
+        },
+        "r6": {
+          "type": "review",
+          "settings": {
+            "body": "My year 3 class is very creative and confident in expressing themselves and I really want to encourage this. When I saw In Mag I knew they would love it and hoped to inspire them to submit some artwork or writing too. I introduced it to the class and left it on the bookshelf and it was quickly picked up. I noticed it starting conversations and inspiring my students to try different styles. Absolutely fantastic :)",
+            "name": "Chelsea F.",
+            "context": "A year 3 teacher"
+          }
+        },
+        "r7": {
+          "type": "review",
+          "settings": {
+            "body": "My granddaughter loves the INmag. Such a great concept and has submitted some of her own pics.",
+            "name": "Carol M.",
+            "context": ""
+          }
+        },
+        "r8": {
+          "type": "review",
+          "settings": {
+            "body": "The IN Mag is inspiring for my kids and they always get excited for a new issue to arrive in the mail. A fantastic concept and really well executed! Thanks Ryan & Tam x",
+            "name": "Rowena",
+            "context": ""
           }
         }
       },
       "block_order": [
-        "membership",
-        "send_in"
+        "r1",
+        "r2",
+        "r3",
+        "r4",
+        "r5",
+        "r6",
+        "r7",
+        "r8"
       ],
       "settings": {
-        "aeo_heading": "How can I get my kid involved with theINmag?"
+        "heading": "What families are saying",
+        "emphasis": "families",
+        "heading_id": "theinmag-reviews-heading",
+        "show_aggregate": false,
+        "all_label": "Read every review",
+        "interval": 4.5,
+        "padding_top": 56,
+        "padding_bottom": 56
       }
     },
     "faq": {
@@ -271,12 +316,11 @@
   },
   "order": [
     "hero",
-    "categories",
     "trust_strip",
     "grid",
     "pull_quote",
     "reviews",
-    "cta_closer",
+    "categories",
     "faq"
   ]
 }

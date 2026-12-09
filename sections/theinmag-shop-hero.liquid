@@ -98,7 +98,10 @@
     assign hero_state = 'onsale'
     assign hero_mag = current_issue
     assign hero_handle = current_handle
-    assign eyebrow = 'Stocks limited'
+    comment
+      No eyebrow on sale (Ryan, 10 Dec 2026: 'Stocks limited' removed).
+    endcomment
+    assign eyebrow = ''
     assign headline = hero_mag | append: ' is officially on sale'
     assign primary_label = 'Shop ' | append: hero_mag
     assign secondary_label = 'See inside'
@@ -278,6 +281,28 @@
     assign show_rating = true
   endif
 
+  comment
+    On-sale overrides (Ryan, 10 Dec 2026). The shop page sets its own
+    headline and button pair and hides the price line. Only the on-sale
+    state reads them, so pre-sale and sold-out keep their automatic copy.
+  endcomment
+  assign hide_price = false
+  assign custom_ctas = false
+  if hero_state == 'onsale' and banner_mode == false
+    if section.settings.onsale_headline != blank
+      assign headline = section.settings.onsale_headline
+    endif
+    assign hide_price = section.settings.onsale_hide_price
+    if section.settings.onsale_primary_label != blank and section.settings.onsale_primary_url != blank
+      assign custom_ctas = true
+      assign primary_label = section.settings.onsale_primary_label
+      assign primary_url = section.settings.onsale_primary_url
+    endif
+    if section.settings.onsale_secondary_label != blank and section.settings.onsale_secondary_url != blank
+      assign secondary_label = section.settings.onsale_secondary_label
+      assign secondary_url = section.settings.onsale_secondary_url
+    endif
+  endif
   assign section_style = '--tsh-pt: ' | append: section.settings.padding_top | append: 'px; --tsh-pb: ' | append: section.settings.padding_bottom | append: 'px;'
 -%}
 
@@ -347,7 +372,9 @@
         {% render 'theinmag-character-pool' %}
         <span class="theinmag-shop-hero__character" data-theinmag-pool-character></span>
       {%- endif -%}
+      {%- if eyebrow != blank -%}
       <p class="theinmag-shop-hero__eyebrow{% if hero_state == 'soldout' %} theinmag-shop-hero__eyebrow--bold{% endif %}">{{ eyebrow }}</p>
+      {%- endif -%}
       <{{ heading_tag }} id="theinmag-shop-hero-heading" class="theinmag-shop-hero__headline">{{ headline }}</{{ heading_tag }}>
       {%- if hero_state == 'presale' and drop_date != blank -%}
         <p class="theinmag-shop-hero__drops">Drops {{ drop_date }}. Pre-order now.</p>
@@ -355,7 +382,7 @@
       <p class="theinmag-shop-hero__subhead">{{ subhead }}</p>
 
       {%- if show_rating -%}
-        <a href="{% if banner_mode %}/pages/reviews{% else %}#theinmag-reviews-heading{% endif %}" class="theinmag-shop-hero__rating"{% unless banner_mode %} data-rating-jump{% endunless %} aria-label="Read {{ jm_count }} customer reviews across our printed mags">
+        <a href="{% if banner_mode %}/pages/reviews{% else %}#theinmag-reviews-heading{% endif %}" class="theinmag-shop-hero__rating{% if section.settings.hide_rating_mobile %} theinmag-shop-hero__rating--desktop-only{% endif %}"{% unless banner_mode %} data-rating-jump{% endunless %} aria-label="Read {{ jm_count }} customer reviews across our printed mags">
           <span data-score="{{ jm_rating }}" class="jdgm-all-reviews-rating" aria-label="{{ jm_rating | round: 1 }} stars" role="img"></span>
           <span class="theinmag-shop-hero__rating-meta">{{ jm_rating | round: 1 }} - {{ jm_count }} reviews across our printed mags</span>
         </a>
@@ -366,9 +393,11 @@
         <a class="theinmag-shop-hero__cta theinmag-shop-hero__cta--primary" href="{{ primary_url }}"{% if print_available %} data-format-intent="Print"{% endif %}>{{ primary_label }}</a>
       </div>
       {%- elsif section.settings.show_price_ctas != false -%}
+      {%- unless hide_price -%}
       <p class="theinmag-shop-hero__price">{{ print_price }} print - {{ digital_price }} digital</p>
+      {%- endunless -%}
 
-      <div class="theinmag-shop-hero__ctas">
+      <div class="theinmag-shop-hero__ctas{% if custom_ctas %} theinmag-shop-hero__ctas--compact{% endif %}">
         {%- comment -%}
           data-format-intent makes the PDP open on Print (the customer can
           still toggle to Digital). The single-mag PDP remembers the last
@@ -377,7 +406,7 @@
           Only set when Print is actually buyable - if it's sold out we let
           the PDP fall back to its own default (Digital).
         {%- endcomment -%}
-        <a class="theinmag-shop-hero__cta theinmag-shop-hero__cta--primary" href="{{ primary_url }}"{% if print_available %} data-format-intent="Print"{% endif %}>{{ primary_label }}</a>
+        <a class="theinmag-shop-hero__cta theinmag-shop-hero__cta--primary" href="{{ primary_url }}"{% if print_available and custom_ctas == false %} data-format-intent="Print"{% endif %}>{{ primary_label }}</a>
         <a class="theinmag-shop-hero__cta theinmag-shop-hero__cta--secondary" href="{{ secondary_url }}">{{ secondary_label }}</a>
       </div>
       {%- endif -%}
@@ -607,6 +636,13 @@
   }
 
   /* Aggregate rating - sits just under the subhead, links to #reviews. */
+  /* Shop page: the trust strip right under the hero repeats the stars
+     on a phone, so the hero's own are hidden there (Ryan, 10 Dec 2026). */
+  @media (max-width: 749px) {
+    .theinmag-shop-hero__rating.theinmag-shop-hero__rating--desktop-only {
+      display: none;
+    }
+  }
   .theinmag-shop-hero__rating {
     display: inline-flex;
     align-items: center;
@@ -659,6 +695,15 @@
     border-radius: var(--radius-button);
     transition: background var(--transition-standard), color var(--transition-standard), translate var(--transition-standard), box-shadow var(--transition-standard);
     cursor: pointer;
+  }
+
+  /* Shop page pair ("Single issues" / "Membership"): a touch smaller
+     (Ryan, 10 Dec 2026). Still 44px tall for thumbs. */
+  .theinmag-shop-hero__ctas--compact .theinmag-shop-hero__cta {
+    padding: 14px 24px;
+    min-height: 44px;
+    font-size: clamp(15px, 1.5vw, 17px);
+    line-height: 1.2;
   }
 
   .theinmag-shop-hero__cta--primary {
@@ -749,6 +794,18 @@
       "info": "Turn off to use this as a spotlight banner without the buy buttons (e.g. the stockist hub, where ordering happens in the picker above).",
       "default": true
     },
+    {
+      "type": "header",
+      "content": "On-sale overrides",
+      "info": "Only used while the current issue is on sale (not pre-sale, not sold out). Leave blank for the automatic copy."
+    },
+    { "type": "text", "id": "onsale_headline", "label": "Headline" },
+    { "type": "checkbox", "id": "hide_rating_mobile", "label": "Hide the star rating on phones", "default": false },
+    { "type": "checkbox", "id": "onsale_hide_price", "label": "Hide the price line", "default": false },
+    { "type": "text", "id": "onsale_primary_label", "label": "First button label" },
+    { "type": "text", "id": "onsale_primary_url", "label": "First button link" },
+    { "type": "text", "id": "onsale_secondary_label", "label": "Second button label" },
+    { "type": "text", "id": "onsale_secondary_url", "label": "Second button link" },
     {
       "type": "header",
       "content": "Banner mode"

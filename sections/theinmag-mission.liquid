@@ -69,7 +69,7 @@
 {%- endcomment -%}
 {% render 'theinmag-character-pool' %}
 
-<section class="theinmag-mission" data-theinmag-mission aria-labelledby="theinmag-mission-heading">
+<section class="theinmag-mission" data-theinmag-mission aria-labelledby="theinmag-mission-heading"{% if section.settings.gap_above > 0 %} style="padding-top: {{ section.settings.gap_above }}px;"{% endif %}>
   <h2 id="theinmag-mission-heading" class="theinmag-mission__a11y-heading">What makes theINmag different?</h2>
 
   <div class="theinmag-mission__panel" style="--dots-url: url('{{ 'Dots.png' | asset_url }}');">
@@ -1042,6 +1042,7 @@
   "tag": "section",
   "class": "theinmag-mission-section",
   "settings": [
+    { "type": "range", "id": "gap_above", "label": "Cream gap above the panel", "info": "0 butts the panel against the section above (homepage). The shop page uses a gap so the reviews background ends cleanly first.", "min": 0, "max": 96, "step": 4, "default": 0, "unit": "px" },
     {
       "type": "textarea",
       "id": "default_message",
