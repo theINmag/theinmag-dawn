@@ -243,6 +243,23 @@
                 window.gtag('event', 'newsletter_signup', { signup_form: form.getAttribute('data-emag-key'), page_path: window.location.pathname });
               }
             } catch (err) { /* analytics never blocks a signup */ }
+            /* Klaviyo event "Requested free e-mag" (2026-12-09): the Welcome flow
+               starts on this, not on joining the list. Fire and forget, Klaviyo only. */
+            try {
+              fetch('https://a.klaviyo.com/client/events?company_id=' + encodeURIComponent(form.getAttribute('data-klaviyo-company-id')), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'revision': '2024-10-15' },
+                keepalive: true,
+                body: JSON.stringify({ data: {
+                  type: 'event',
+                  attributes: {
+                    properties: { source: form.getAttribute('data-emag-source'), page: window.location.pathname },
+                    metric: { data: { type: 'metric', attributes: { name: 'Requested free e-mag' } } },
+                    profile: { data: profile }
+                  }
+                } })
+              }).catch(function () { /* never blocks a signup */ });
+            } catch (err) { /* never blocks a signup */ }
             say('You are IN. Free e-mag heading to your inbox.');
             form.reset();
           }).catch(function () {

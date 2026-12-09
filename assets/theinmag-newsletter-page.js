@@ -128,6 +128,36 @@
     } catch (err) { /* never block a successful signup */ }
   }
 
+  // Klaviyo event "Requested free e-mag" (2026-12-09). The Welcome flow starts
+  // on this event, not on joining the list, so checkout opt-ins do not get the
+  // free e-mag email and people already on the list still do. Called only
+  // after the subscribe call succeeded. Fire and forget: never awaited, every
+  // error swallowed, so it can never break or delay a signup. Klaviyo only.
+  function trackEmagRequest(email, firstName) {
+    try {
+      const profileAttrs = { email: email };
+      if (firstName) profileAttrs.first_name = firstName;
+      fetch('https://a.klaviyo.com/client/events?company_id=' + encodeURIComponent(publicKey), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'revision': KLAVIYO_REVISION
+        },
+        keepalive: true,
+        body: JSON.stringify({
+          data: {
+            type: 'event',
+            attributes: {
+              properties: { source: 'theINmag newsletter page', page: window.location.pathname },
+              metric: { data: { type: 'metric', attributes: { name: 'Requested free e-mag' } } },
+              profile: { data: { type: 'profile', attributes: profileAttrs } }
+            }
+          }
+        })
+      }).catch(function () { /* never block a successful signup */ });
+    } catch (err) { /* never block a successful signup */ }
+  }
+
   function onSubmit(e) {
     e.preventDefault();
     setError('');
@@ -156,6 +186,7 @@
       .then(function () {
         identifyToKlaviyo(email, firstName);
         trackSignupGA4();
+        trackEmagRequest(email, firstName);
         submitBtn.disabled = false;
         showSuccess();
       })
