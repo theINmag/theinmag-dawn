@@ -36,6 +36,13 @@
   assign clip_blocks  = section.blocks | where: 'type', 'clipping'
   assign ep_blocks    = section.blocks | where: 'type', 'episode'
   assign feat_blocks  = section.blocks | where: 'type', 'feature'
+  assign top_count = 0
+  for b in feat_blocks
+    if b.settings.pin_top
+      assign top_count = top_count | plus: 1
+    endif
+  endfor
+  assign rest_count = feat_blocks.size | minus: top_count
   assign listen_op = section.settings.listen_bg_opacity | divided_by: 100.0
 -%}
 
@@ -155,6 +162,47 @@
   </div>
 </section>
 
+{%- comment -%} ------------------------ PINNED TO TOP ------------------------ {%- endcomment -%}
+{%- if top_count > 0 -%}
+<section class="theinmag-seenin-featured theinmag-seenin-featured--top">
+  <div class="theinmag-seenin__wrap">
+    <div class="theinmag-seenin-stack">
+      {%- for block in feat_blocks -%}
+      {%- if block.settings.pin_top -%}
+      <article class="theinmag-seenin-feature{% cycle '', ' theinmag-seenin-feature--flip' %}"
+        style="--seenin-brand: {{ block.settings.brand }}; --seenin-panel: {{ block.settings.panel }};"
+        {{ block.shopify_attributes }}>
+        <div class="theinmag-seenin-feature__media">
+          {%- if block.settings.image != blank -%}
+            {{ block.settings.image | image_url: width: 1400 | image_tag:
+               alt: block.settings.image_alt, widths: '500,700,1000,1400',
+               sizes: '(min-width: 860px) 50vw, 100vw', loading: 'lazy' }}
+          {%- endif -%}
+        </div>
+        <div class="theinmag-seenin-feature__panel">
+          {%- if block.settings.logo != blank -%}
+            {{ block.settings.logo | image_url: width: 400 | image_tag:
+               class: 'theinmag-seenin-feature__logo', alt: block.settings.publisher, loading: 'lazy' }}
+          {%- endif -%}
+          {%- if block.settings.meta != blank -%}
+            <p class="theinmag-seenin-feature__meta">{{ block.settings.meta }}</p>
+          {%- endif -%}
+          {%- if block.settings.quote != blank -%}
+            <p class="theinmag-seenin-feature__quote">{{ block.settings.quote }}</p>
+          {%- endif -%}
+          {%- if block.settings.link != blank -%}
+            <a class="theinmag-seenin-feature__cta" href="{{ block.settings.link }}" target="_blank" rel="noopener">
+              {{ block.settings.cta_label | default: 'Read it' }} &rarr;</a>
+          {%- endif -%}
+        </div>
+      </article>
+      {%- endif -%}
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+{%- endif -%}
+
 {%- comment -%} ------------------------ AUDIO FEATURES ---------------------- {%- endcomment -%}
 {%- for block in audio_blocks -%}
 <section class="theinmag-seenin-audio" {{ block.shopify_attributes }}>
@@ -226,7 +274,7 @@
 <section class="theinmag-seenin-clips">
   <div class="theinmag-seenin__wrap">
     {%- for block in clip_blocks -%}
-    <article class="theinmag-seenin-clip" {{ block.shopify_attributes }}>
+    <article class="theinmag-seenin-clip{% if block.settings.image == blank and block.settings.image_asset == blank %} theinmag-seenin-clip--solo{% endif %}" {{ block.shopify_attributes }}>
       <div class="theinmag-seenin-clip__body">
         {%- if block.settings.logo != blank -%}
           {{ block.settings.logo | image_url: width: 320 | image_tag:
@@ -239,16 +287,81 @@
         {%- if block.settings.body != blank -%}
           <div class="theinmag-seenin-clip__ctx">{{ block.settings.body }}</div>
         {%- endif -%}
-        {%- if block.settings.link != blank -%}
+        {%- if block.settings.article != blank -%}
+          <div class="theinmag-seenin-clip__actions">
+            <button type="button" class="theinmag-seenin-btn" aria-haspopup="dialog"
+              onclick="document.getElementById('seenin-read-{{ block.id }}').showModal()">
+              {{ block.settings.article_button | default: 'Read the article' }}</button>
+            {%- if block.settings.link != blank and block.settings.cta_logo_asset == blank -%}
+              <a class="theinmag-seenin-alt" href="{{ block.settings.link }}" target="_blank" rel="noopener">
+                {{ block.settings.cta_label }}</a>
+            {%- endif -%}
+          </div>
+          <dialog class="theinmag-seenin-read" id="seenin-read-{{ block.id }}"
+            aria-labelledby="seenin-read-title-{{ block.id }}"
+            onclick="if(event.target===this)this.close()">
+            <div class="theinmag-seenin-read__bar">
+              <span>{{ block.settings.publisher }}</span>
+              <form method="dialog"><button class="theinmag-seenin-read__close">Close</button></form>
+            </div>
+            <div class="theinmag-seenin-read__body" tabindex="0" autofocus>
+              {%- assign title_main = block.settings.source_title | split: ':' | first -%}
+              <h2 id="seenin-read-title-{{ block.id }}">
+                {%- if block.settings.source_title contains ':' -%}
+                  {{ title_main }}:<span> {{ block.settings.source_title | remove_first: title_main | remove_first: ':' | strip }}</span>
+                {%- else -%}{{ title_main }}{%- endif -%}
+              </h2>
+              {%- if block.settings.byline != blank -%}
+                <p class="theinmag-seenin-read__by">
+                  {%- if block.settings.byline_photo != blank -%}
+                    <img src="{{ block.settings.byline_photo | asset_url }}" alt="" width="200" height="200">
+                  {%- endif -%}
+                  {{ block.settings.byline }}</p>
+              {%- endif -%}
+              {%- assign arts = block.settings.article_art | newline_to_br | split: '<br />' -%}
+              {%- assign parts = block.settings.article | split: '<h3>' -%}
+              {%- for part in parts -%}
+                {%- unless forloop.first -%}<h3>{{ part | split: '</h3>' | first }}</h3>{%- endunless -%}
+                {%- assign art = arts[forloop.index0] | strip -%}
+                {%- if art != blank -%}
+                  {%- assign bits = art | split: '|' -%}
+                  <img class="theinmag-seenin-read__art{% cycle block.id: ' theinmag-seenin-read__art--r', ' theinmag-seenin-read__art--l' %}{% if forloop.index0 == 0 or forloop.index0 == 3 %} theinmag-seenin-read__art--phone{% endif %}"
+                    src="{{ bits[0] | strip }}?width=640" alt="{{ bits[1] | strip | escape }}" loading="lazy">
+                {%- endif -%}
+                {%- if forloop.first -%}{{ part }}{%- else -%}{{ part | split: '</h3>' | last }}{%- endif -%}
+              {%- endfor -%}
+              {%- if block.settings.cta_logo_asset != blank -%}
+                <a class="theinmag-seenin-teach" href="{{ block.settings.link }}" target="_blank" rel="noopener">
+                  <span>{{ block.settings.cta_line }}</span>
+                  <span class="theinmag-seenin-teach__go"><b aria-hidden="true">&rarr;</b>
+                    <img src="{{ block.settings.cta_logo_asset | asset_url }}" alt="{{ block.settings.cta_logo_alt | escape }}" width="1131" height="169" loading="lazy"></span>
+                </a>
+              {%- endif -%}
+            </div>
+          </dialog>
+        {%- elsif block.settings.link != blank -%}
           <a class="theinmag-seenin-btn theinmag-seenin-btn--ghost" href="{{ block.settings.link }}"
              target="_blank" rel="noopener">{{ block.settings.cta_label | default: 'Read it' }} &rarr;</a>
         {%- endif -%}
-        {%- if block.settings.byline != blank -%}
+        {%- if block.settings.cta_logo_asset != blank -%}
+          <span class="theinmag-seenin-clip__rule" aria-hidden="true"></span>
+          <a class="theinmag-seenin-teach" href="{{ block.settings.link }}" target="_blank" rel="noopener">
+            <span>{{ block.settings.cta_line }}</span>
+            <span class="theinmag-seenin-teach__go">
+              <b aria-hidden="true">&rarr;</b>
+              <img src="{{ block.settings.cta_logo_asset | asset_url }}" alt="{{ block.settings.cta_logo_alt | escape }}" width="1131" height="169" loading="lazy">
+            </span>
+          </a>
+        {%- elsif block.settings.byline != blank -%}
           <span class="theinmag-seenin-clip__rule" aria-hidden="true"></span>
           <p class="theinmag-seenin-clip__byline">{{ block.settings.byline }}</p>
         {%- endif -%}
       </div>
-      {%- if block.settings.image != blank -%}
+      {%- if block.settings.image_asset != blank -%}
+      <div class="theinmag-seenin-clip__art{% if block.settings.image_whole %} theinmag-seenin-clip__art--whole{% endif %}">
+        <img src="{{ block.settings.image_asset | asset_url }}" alt="{{ block.settings.image_alt | escape }}" loading="lazy">
+      </div>
+      {%- elsif block.settings.image != blank -%}
       <div class="theinmag-seenin-clip__art">
         {{ block.settings.image | image_url: width: 1000 | image_tag:
            alt: block.settings.image_alt, widths: '400,600,800,1000',
@@ -277,7 +390,9 @@
       {%- for block in ep_blocks -%}
       <article class="theinmag-seenin-ep" style="--seenin-accent: {{ block.settings.accent }};" {{ block.shopify_attributes }}>
         <div>
-          {%- if block.settings.logo != blank -%}
+          {%- if block.settings.logo_asset != blank -%}
+            <img class="theinmag-seenin-ep__logo theinmag-seenin-ep__logo--square" src="{{ block.settings.logo_asset | asset_url }}" alt="{{ block.settings.publisher | escape }}" width="600" height="600" loading="lazy">
+          {%- elsif block.settings.logo != blank -%}
             {{ block.settings.logo | image_url: width: 260 | image_tag:
                class: 'theinmag-seenin-ep__logo', alt: block.settings.publisher, loading: 'lazy' }}
           {%- endif -%}
@@ -322,11 +437,12 @@
 {%- endif -%}
 
 {%- comment -%} -------------------------- FEATURES -------------------------- {%- endcomment -%}
-{%- if feat_blocks.size > 0 -%}
+{%- if rest_count > 0 -%}
 <section class="theinmag-seenin-featured">
   <div class="theinmag-seenin__wrap">
     <div class="theinmag-seenin-stack">
       {%- for block in feat_blocks -%}
+      {%- unless block.settings.pin_top -%}
       <article class="theinmag-seenin-feature{% cycle '', ' theinmag-seenin-feature--flip' %}"
         style="--seenin-brand: {{ block.settings.brand }}; --seenin-panel: {{ block.settings.panel }};"
         {{ block.shopify_attributes }}>
@@ -354,6 +470,7 @@
           {%- endif -%}
         </div>
       </article>
+      {%- endunless -%}
       {%- endfor -%}
     </div>
   </div>
@@ -403,9 +520,11 @@
   .theinmag-seenin-audio__meta{font-weight:600;font-size:13.5px;letter-spacing:.06em;
     text-transform:uppercase;color:rgba(251,246,234,.7)}
   .theinmag-seenin-audio__grid{display:grid;gap:clamp(28px,4vw,56px);grid-template-columns:1fr;align-items:start}
-  .theinmag-seenin-audio__quote{font-family:var(--font-heading);font-synthesis:none;
-    font-size:clamp(27px,4.4vw,48px);line-height:1.1;margin:0 0 22px}
-  .theinmag-seenin-audio__quote em{font-style:normal;color:var(--color-yellow)}
+  .theinmag-seenin-audio__quote{font-family:var(--font-body,'Inter',system-ui,sans-serif);font-weight:700;
+    font-size:clamp(28px,3.8vw,44px);line-height:1.2;letter-spacing:-.015em;margin:0 0 22px;max-width:20ch}
+  .theinmag-seenin-audio__quote em,.theinmag-seenin-clip__head em{font-family:var(--font-heading);font-style:normal;
+    font-weight:400;font-synthesis:none;letter-spacing:0;font-size:1.22em;line-height:1.05;display:inline-block}
+  .theinmag-seenin-audio__quote em{color:var(--color-yellow)}
   .theinmag-seenin-audio__attr{font-size:17px;color:rgba(251,246,234,.82);margin:0 0 30px;max-width:52ch}
   .theinmag-seenin-audio__figure{margin:0}
   .theinmag-seenin-audio__figure img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;object-position:center 30%}
@@ -442,14 +561,64 @@
   .theinmag-seenin-clip__logo{height:36px;width:auto;margin-bottom:10px}
   .theinmag-seenin-clip__kicker{font-weight:600;font-size:13px;letter-spacing:.06em;
     text-transform:uppercase;color:rgba(42,31,61,.55);margin:0 0 20px;line-height:1.5}
-  .theinmag-seenin-clip__head{margin:0 0 20px;font-synthesis:none;
-    font-size:clamp(24px,3.2vw,38px);line-height:1.14}
+  .theinmag-seenin-clip__head{margin:0 0 20px;font-family:var(--font-body,'Inter',system-ui,sans-serif);
+    font-weight:700;font-size:clamp(26px,3vw,36px);line-height:1.22;letter-spacing:-.015em;text-transform:none}
   .theinmag-seenin-clip__ctx{font-size:17px;color:rgba(42,31,61,.82);margin:0 0 26px}
   .theinmag-seenin-clip__ctx p{margin:0 0 12px}
   .theinmag-seenin-clip__rule{display:block;height:1px;background:rgba(42,31,61,.12);margin:24px 0}
   .theinmag-seenin-clip__byline{font-size:14px;color:rgba(42,31,61,.58);margin:0}
   .theinmag-seenin-clip__art{position:relative;min-height:260px;background:var(--color-lavender)}
   .theinmag-seenin-clip__art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+  .theinmag-seenin-clip__actions{display:flex;align-items:center;gap:6px 22px;flex-wrap:wrap}
+  .theinmag-seenin-clip__actions .theinmag-seenin-btn{border:0;cursor:pointer;font-family:inherit}
+  .theinmag-seenin-read{box-sizing:border-box;width:min(720px,calc(100% - 24px));max-width:none;
+    height:min(880px,calc(100vh - 32px));height:min(880px,calc(100dvh - 32px));max-height:none;
+    padding:0;border:0;border-radius:var(--radius-xl);background:var(--color-cream);
+    color:var(--color-inky-purple-navy);overflow:hidden}
+  .theinmag-seenin-read[open]{display:flex;flex-direction:column}
+  .theinmag-seenin-read::backdrop{background:rgba(42,31,61,.72)}
+  html:has(.theinmag-seenin-read[open]){overflow:hidden}
+  .theinmag-seenin-read__bar{flex:none;display:flex;justify-content:space-between;align-items:center;
+    gap:16px;padding:12px 16px 12px clamp(20px,5vw,48px);background:#fff;
+    border-bottom:1px solid rgba(42,31,61,.12);font-weight:600;font-size:14px;line-height:1.35}
+  .theinmag-seenin-read__bar form{margin:0}
+  .theinmag-seenin-read__close{min-height:44px;padding:0 20px;cursor:pointer;font:600 15px var(--font-body-family,inherit);
+    color:var(--color-inky-purple-navy);background:transparent;
+    border:2px solid var(--color-inky-purple-navy);border-radius:var(--radius-button)}
+  .theinmag-seenin-read__body{--read-pad:clamp(20px,5vw,48px);flex:1;overflow-y:auto;overflow-x:hidden;
+    overscroll-behavior:contain;padding:clamp(24px,4vw,40px) var(--read-pad) 48px;font-size:17px;line-height:1.7}
+  .theinmag-seenin-read__body h2{font-family:var(--font-body,'Inter',system-ui,sans-serif);font-weight:700;
+    letter-spacing:-.015em;text-transform:none;font-size:clamp(28px,4.5vw,42px);line-height:1.1;margin:0 0 18px}
+  .theinmag-seenin-read__body h2 span{display:block;margin-top:8px;font-weight:600;font-size:.58em;
+    line-height:1.3;letter-spacing:-.005em}
+  .theinmag-seenin-read__body h3{font-size:clamp(19px,2.2vw,22px);line-height:1.3;margin:32px 0 12px}
+  .theinmag-seenin-read__body p{margin:0 0 16px}
+  .theinmag-seenin-read__body ul{margin:0 0 16px;padding-left:22px}
+  .theinmag-seenin-read__by{display:flex;align-items:center;gap:12px;font-weight:600;font-size:14.5px;color:rgba(42,31,61,.6)}
+  .theinmag-seenin-read__by img{width:44px;height:44px;border-radius:50%;flex:none}
+
+  .theinmag-seenin-clip__art--whole{display:grid;place-items:center;padding:32px;min-height:0}
+  .theinmag-seenin-clip__art--whole img{position:static;width:100%;max-width:340px;height:auto;object-fit:contain;
+    box-shadow:0 14px 32px rgba(42,31,61,.35)}
+  .theinmag-seenin-teach{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;min-height:44px;
+    color:var(--color-inky-purple-navy);text-decoration:none;font-weight:600;font-size:16.5px;line-height:1.45}
+  .theinmag-seenin-teach__go{display:flex;align-items:center;gap:12px}
+  .theinmag-seenin-teach b{font-size:26px;line-height:1;transition:transform .14s}
+  .theinmag-seenin-teach:hover b{transform:translateX(4px)}
+  .theinmag-seenin-teach img{width:210px;max-width:100%;height:auto}
+  .theinmag-seenin-read__body .theinmag-seenin-teach{margin-top:32px;padding-top:24px;border-top:1px solid rgba(42,31,61,.14)}
+  .theinmag-seenin-read__art{display:block;width:calc(100% + 2 * var(--read-pad));max-width:none;height:auto;
+    border-radius:0;margin:8px calc(-1 * var(--read-pad)) 22px}
+  .theinmag-seenin-read__body h3{clear:both}
+  @media (max-width: 639px){
+    .theinmag-seenin-read__art:not(.theinmag-seenin-read__art--phone){display:none}
+  }
+  @media (min-width: 640px){
+    .theinmag-seenin-read__art{width:46%}
+    .theinmag-seenin-read__art--r{float:right;margin:4px calc(-1 * var(--read-pad)) 18px 28px}
+    .theinmag-seenin-read__art--l{float:left;margin:4px 28px 18px calc(-1 * var(--read-pad))}
+  }
 
   /* ---------------- listen ---------------- */
   .theinmag-seenin-listen{background:var(--seenin-listen-field,#77998B);
@@ -466,6 +635,7 @@
     display:grid;gap:clamp(18px,2.5vw,36px);grid-template-columns:1fr;align-items:center}
   .theinmag-seenin-ep__logo{height:38px;width:auto;object-fit:contain;
     object-position:left center;margin-bottom:14px}
+  .theinmag-seenin-ep__logo--square{height:76px;width:76px;border-radius:var(--radius-md)}
   .theinmag-seenin-ep h3{font-size:clamp(20px,2.4vw,25px);margin:0 0 8px}
   .theinmag-seenin-ep__meta{font-size:14.5px;color:rgba(42,31,61,.6);margin:0 0 18px;line-height:1.45}
   .theinmag-seenin-ep p{font-size:16.5px;line-height:1.6;margin:0;color:rgba(42,31,61,.85)}
@@ -486,6 +656,7 @@
 
   /* ---------------- featured ---------------- */
   .theinmag-seenin-featured{background:var(--color-cream);padding:clamp(48px,7vw,96px) 0}
+  .theinmag-seenin-featured--top{padding:clamp(28px,4vw,56px) 0}
   .theinmag-seenin-stack{display:flex;flex-direction:column;gap:clamp(24px,3.4vw,40px)}
   .theinmag-seenin-feature{display:grid;grid-template-columns:1fr;align-items:stretch;
     border-radius:var(--radius-xl);overflow:hidden;box-shadow:0 4px 14px rgba(42,31,61,.10)}
@@ -511,6 +682,7 @@
 
   @media (min-width: 840px){
     .theinmag-seenin-clip{grid-template-columns:1.15fr .85fr}
+    .theinmag-seenin-clip--solo{grid-template-columns:1fr}
   }
   @media (min-width: 860px){
     .theinmag-seenin-feature{grid-template-columns:1fr 1fr;min-height:clamp(340px,34vw,430px)}
@@ -594,16 +766,27 @@
         { "type": "image_picker", "id": "logo", "label": "Publication logo" },
         { "type": "textarea", "id": "kicker", "label": "Kicker",
           "info": "Use a line break to drop the date to its own line." },
-        { "type": "text", "id": "heading", "label": "Heading (our voice)" },
+        { "type": "text", "id": "heading", "label": "Heading (our voice)", "info": "Wrap two or three words in <em> tags to show them in the handwritten font." },
         { "type": "text", "id": "source_title", "label": "Their article title (for schema)" },
         { "type": "richtext", "id": "body", "label": "Body",
           "info": "Quote their wording verbatim, including their spelling of our name." },
         { "type": "url", "id": "link", "label": "Link to the article" },
         { "type": "text", "id": "cta_label", "label": "Button label", "default": "Read it on the Guardian" },
         { "type": "text", "id": "byline", "label": "Byline" },
+        { "type": "text", "id": "byline_photo", "label": "Author photo theme file name", "info": "Square. Shows as a small circle beside the byline in the pop-up." },
         { "type": "text", "id": "date_iso", "label": "Date for schema" },
         { "type": "image_picker", "id": "image", "label": "Side image" },
-        { "type": "text", "id": "image_alt", "label": "Side image alt text" }
+        { "type": "text", "id": "image_alt", "label": "Side image alt text" },
+        { "type": "text", "id": "image_asset", "label": "Side image theme file name", "info": "Used instead of the picker." },
+        { "type": "checkbox", "id": "image_whole", "label": "Show the whole side image (a magazine cover)", "default": false },
+        { "type": "text", "id": "cta_logo_asset", "label": "Link logo theme file name", "info": "Shows a line of text, an arrow and this logo, all linking to the article link." },
+        { "type": "text", "id": "cta_line", "label": "Line beside the logo" },
+        { "type": "text", "id": "cta_logo_alt", "label": "Logo alt text" },
+        { "type": "header", "content": "Pop-up article",
+          "info": "Only for writing that is ours and that the publisher is happy for us to share. Leave empty to just link out." },
+        { "type": "richtext", "id": "article", "label": "Full article" },
+        { "type": "textarea", "id": "article_art", "label": "Art through the article", "info": "One per line: image address | description. First sits at the top, then one under each subheading." },
+        { "type": "text", "id": "article_button", "label": "Pop-up button label", "default": "Read the article" }
       ]
     },
     {
@@ -613,6 +796,7 @@
       "settings": [
         { "type": "text", "id": "publisher", "label": "Show name" },
         { "type": "image_picker", "id": "logo", "label": "Show logo" },
+        { "type": "text", "id": "logo_asset", "label": "Show logo theme file name" },
         { "type": "text", "id": "heading", "label": "Heading (our voice, not their episode slug)" },
         { "type": "text", "id": "meta", "label": "Meta line", "info": "Show, host, episode number and date." },
         { "type": "textarea", "id": "body", "label": "Description" },
@@ -632,6 +816,7 @@
       "limit": 10,
       "settings": [
         { "type": "paragraph", "content": "Alternates left and right automatically. No resellers." },
+        { "type": "checkbox", "id": "pin_top", "label": "Show at the top, under the photo", "default": false },
         { "type": "text", "id": "publisher", "label": "Publication" },
         { "type": "image_picker", "id": "logo", "label": "Publication logo" },
         { "type": "text", "id": "meta", "label": "Meta line" },
