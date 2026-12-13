@@ -42,7 +42,7 @@
   data-interval="{{ section.settings.interval | times: 1000 }}"
   aria-labelledby="home-gallery-heading-{{ sid }}"
 >
-  <div class="theinmag-home-gallery__panel" style="--dots-url: url('{{ 'Dots.png' | asset_url }}');">
+  <div class="theinmag-home-gallery__panel" style="--dots-url: url('{{ 'Dots.png' | asset_url }}'); --lines-url: url('{{ 'pattern-lines-mask.png' | asset_url }}');">
     <header class="theinmag-home-gallery__header">
       <h2 id="home-gallery-heading-{{ sid }}" class="theinmag-home-gallery__heading">
         {{ section.settings.heading_lead }} <span class="theinmag-home-gallery__keep"><span class="theinmag-home-gallery__swipe">{{ section.settings.heading_swipe }}</span>
@@ -846,16 +846,46 @@
     .theinmag-home-gallery__track { --gh: clamp(200px, 40vh, 300px); }
     .theinmag-home-gallery__nav { --nav-y: 140px; }
   }
-  /* When the gallery sits straight under the mission panel (homepage),
-     the two sandy panels join into one: no cream strip between them,
-     and the gap before the next section moves to the gallery's foot. */
-  .theinmag-mission-section:has(+ .theinmag-home-gallery-section) .theinmag-mission { padding-bottom: 0; }
-  .theinmag-mission-section:has(+ .theinmag-home-gallery-section) .theinmag-mission__panel { padding-bottom: clamp(20px, 3vw, 32px); }
-  .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery { padding-bottom: 48px; margin-top: -1px; }
-  /* No glow on the pair, so nothing can show as a line across the join; the gallery panel laps 3px over it. */
-  .theinmag-mission-section:has(+ .theinmag-home-gallery-section) .theinmag-mission__panel { box-shadow: none; }
-  .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery__panel { box-shadow: 0 -3px 0 #FCDDB8; }
-  .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery__panel { padding-top: clamp(28px, 4vw, 44px); }
+  /* Homepage (13 Dec 2026, Ryan): the gallery used to join the mission
+     panel as one sand tile, which read as too busy on phones. Now a
+     cream gap sits under the mission panel and the gallery is its own
+     room: edge to edge, soft pink, with the drawn line pattern (from
+     teacher_backgroundFAQ.jpg, made into a mask so it can be tinted). */
+  .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery {
+    --hg-bg: var(--color-salmon, #FBE0D6);
+    padding: 0;
+    margin-top: clamp(32px, 4vw, 56px);
+  }
+  .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery__panel {
+    max-width: none;
+    padding: clamp(40px, 5vw, 64px) 0 clamp(40px, 5vw, 64px);
+  }
+  .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery__panel::before {
+    background-color: var(--color-wave-coral, #F5C7B5);
+    /* One big copy of the drawing, scaled (never squashed) to cover the
+       panel, so no repeat lines show on wide screens (Ryan, 13 Dec).
+       Kept soft so it sits behind the art. */
+    -webkit-mask: var(--lines-url) no-repeat center / cover;
+    mask: var(--lines-url) no-repeat center / cover;
+    opacity: 0.4;
+  }
+  /* Phones: the panel is tall and narrow, so cover would blow the loops
+     up huge. Repeat a smaller tile there instead. */
+  @media (max-width: 749px) {
+    .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery__panel::before {
+      -webkit-mask: var(--lines-url) repeat left top / 420px auto;
+      mask: var(--lines-url) repeat left top / 420px auto;
+    }
+  }
+  /* Keep the words and review lined up with the rest of the page on
+     wide screens, while the pink and the wall run edge to edge. */
+  .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery__header,
+  .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery__foot {
+    max-width: 1320px;
+    margin-left: auto;
+    margin-right: auto;
+    box-sizing: border-box;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .theinmag-home-gallery__piece, .theinmag-home-gallery__review { transition: none; }

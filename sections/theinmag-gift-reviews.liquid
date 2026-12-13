@@ -66,7 +66,7 @@
         <p class="theinmag-gift-reviews__aggregate">
           {%- if show_agg -%}
             <span class="theinmag-gift-reviews__stars" aria-hidden="true">★★★★★</span>
-            <span>{{ jm_rating | round: 1 }} out of 5 from {{ jm_count }} reviews</span>
+            <span>Rated {{ jm_rating | round: 1 }} stars across {{ jm_count }} reviews</span>
           {%- endif -%}
           {%- if section.settings.all_label != blank -%}
             {%- comment -%} The link stays when the rating line is off (the hero already shows it). {%- endcomment -%}

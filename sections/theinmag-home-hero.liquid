@@ -85,7 +85,7 @@
       {%- if section.settings.show_rating and jm_count >= 20 -%}
         <p class="theinmag-home-hero__rating">
           <span class="theinmag-home-hero__stars" aria-hidden="true">★★★★★</span>
-          <a href="/pages/reviews">{{ jm_rating | round: 1 }} out of 5 from {{ jm_count }} reviews</a>
+          <a href="/pages/reviews">Rated {{ jm_rating | round: 1 }} stars across {{ jm_count }} reviews</a>
         </p>
       {%- endif -%}
     </div>

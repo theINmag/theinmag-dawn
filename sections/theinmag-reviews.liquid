@@ -154,8 +154,7 @@
             </span>
             {%- if review_count >= threshold -%}
               <span class="theinmag-reviews__aggregate-text">
-                <span class="theinmag-reviews__aggregate-value">{{ aggregate_rating }}</span>
-                <span class="theinmag-reviews__aggregate-sep" aria-hidden="true"> - </span>
+                Rated <span class="theinmag-reviews__aggregate-value">{{ aggregate_rating }}</span> stars across
                 <span class="theinmag-reviews__aggregate-count">{{ review_count }} reviews</span>
               </span>
             {%- endif -%}
@@ -598,7 +597,10 @@
     color: var(--color-inky-purple-navy, #2A1F3D);
     display: inline-flex;
     align-items: baseline;
-    gap: 0;
+    flex-wrap: wrap;
+    /* 13 Dec: the line is now 'Rated X stars across N reviews' as bare
+       text plus spans; flex drops edge spaces, so the gap puts them back. */
+    gap: 0 0.3em;
   }
 
   .theinmag-reviews__aggregate-value {

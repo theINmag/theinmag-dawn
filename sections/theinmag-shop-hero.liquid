@@ -384,7 +384,7 @@
       {%- if show_rating -%}
         <a href="{% if banner_mode %}/pages/reviews{% else %}#theinmag-reviews-heading{% endif %}" class="theinmag-shop-hero__rating{% if section.settings.hide_rating_mobile %} theinmag-shop-hero__rating--desktop-only{% endif %}"{% unless banner_mode %} data-rating-jump{% endunless %} aria-label="Read {{ jm_count }} customer reviews across our printed mags">
           <span data-score="{{ jm_rating }}" class="jdgm-all-reviews-rating" aria-label="{{ jm_rating | round: 1 }} stars" role="img"></span>
-          <span class="theinmag-shop-hero__rating-meta">{{ jm_rating | round: 1 }} - {{ jm_count }} reviews across our printed mags</span>
+          <span class="theinmag-shop-hero__rating-meta">Rated {{ jm_rating | round: 1 }} stars across {{ jm_count }} reviews of our printed mags</span>
         </a>
       {%- endif -%}
 
