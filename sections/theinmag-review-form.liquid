@@ -77,7 +77,7 @@
 -%}
 
 <section
-  class="theinmag-review-form{% if form_only %} theinmag-review-form--form-only{% endif %}"
+  class="theinmag-review-form{% if form_only %} theinmag-review-form--form-only{% endif %}{% if section.settings.quiet %} theinmag-review-form--quiet{% endif %}"
   id="theinmag-review-form"
   aria-labelledby="theinmag-review-form-heading"
   style="--tmrf-pt: {{ pt }}px; --tmrf-pb: {{ pb }}px;"
@@ -175,6 +175,16 @@
     </div>
   </div>
 </section>
+
+{%- if section.settings.quiet -%}
+  <script>
+    (function () {
+      if (!/[?&]judgeme_(token|review_source)=/.test(window.location.search)) return;
+      var el = document.getElementById('theinmag-review-form');
+      if (el) el.classList.add('is-review-link');
+    })();
+  </script>
+{%- endif -%}
 
 {% stylesheet %}
   .theinmag-review-form {
@@ -514,6 +524,12 @@
       transform: none;
     }
   }
+
+  /* Quiet mode (Ryan, 14 Dec 2026): the section stays on the page so the
+     review links in our emails (?judgeme_token=...) still have a form to
+     open, but it takes no space and shows nothing to other visitors. The
+     inline script below lifts this when someone arrives from a review link. */
+  .theinmag-review-form--quiet:not(.is-review-link) { height: 0; padding: 0; margin: 0; overflow: hidden; visibility: hidden; }
 {% endstylesheet %}
 
 {% schema %}
@@ -540,6 +556,13 @@
       "id": "body",
       "label": "Line under the heading",
       "default": "Tell other families what the mag did for your kid. It takes two minutes and it is the thing parents trust most."
+    },
+    {
+      "type": "checkbox",
+      "id": "quiet",
+      "label": "Only show to people arriving from a review email link",
+      "info": "Keeps the form on the page for review links, hidden from everyone else.",
+      "default": false
     },
     {
       "type": "checkbox",

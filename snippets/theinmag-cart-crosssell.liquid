@@ -33,6 +33,75 @@
     assign cart_handles = cart_handles | append: item.product.handle | append: '|'
   endfor
 
+  comment
+    Mags the cart already covers (Ryan, 14 Dec 2026): every mag a
+    Membership line includes (_mags_included / _starting_mag) plus any
+    single mag line. Used to (a) hide the Snack Pack when it would double
+    up on a mag they are already getting, and (b) suggest ONE in-stock
+    print mag they do not have, newest first, after the Digital Stack.
+  endcomment
+  assign owned_mags = ''
+  for item in cart.items
+    for prop in item.properties
+      if prop.first == '_mags_included' or prop.first == '_starting_mag'
+        assign owned_mags = owned_mags | append: prop.last | append: ','
+      endif
+    endfor
+    assign h3 = item.product.handle | slice: 0, 3
+    if h3 == 'mag' and item.product.handle.size == 5
+      assign owned_label = item.product.handle | slice: 3, 2 | prepend: 'Mag'
+      assign owned_mags = owned_mags | append: owned_label | append: ','
+    endif
+    # A Snack Pack already in the cart covers its own two mags.
+    if item.product.handle == 'snack-pack'
+      assign owned_mags = owned_mags | append: item.product.title | append: ','
+    endif
+  endfor
+
+  assign snack_doubles = false
+  assign snack_prod = all_products['snack-pack']
+  if snack_prod.title contains '('
+    assign snack_mags = snack_prod.title | split: '(' | last | remove: ')' | split: '+'
+    for sm in snack_mags
+      assign sm_clean = sm | strip
+      if sm_clean != '' and owned_mags contains sm_clean
+        assign snack_doubles = true
+      endif
+    endfor
+  endif
+
+  # ONE in-stock Print mag the cart does not cover, newest first. Walks the
+  # single-issues collection (one lookup) instead of all_products per mag,
+  # which is capped at 20 unique handles a page and this renders site wide
+  # in the drawer.
+  assign extra_mag = blank
+  assign extra_mag_variant = blank
+  assign mag_pool = collections['single-issues'].products | sort: 'handle' | reverse
+  for mp in mag_pool
+    assign mp3 = mp.handle | slice: 0, 3
+    if mp3 != 'mag' or mp.handle.size != 5
+      continue
+    endif
+    assign mp_label = mp.handle | slice: 3, 2 | prepend: 'Mag'
+    if owned_mags contains mp_label
+      continue
+    endif
+    for v in mp.variants
+      if v.option1 == 'Print' and v.available and extra_mag == blank
+        assign extra_mag = mp
+        assign extra_mag_variant = v
+      endif
+    endfor
+    if extra_mag != blank
+      break
+    endif
+  endfor
+  assign extra_mag_handle = ''
+  if extra_mag != blank
+    assign extra_mag_handle = extra_mag.handle
+    assign crosssell_handles = crosssell_handles | join: ',' | append: ',' | append: extra_mag_handle | split: ','
+  endif
+
   assign rendered_count = 0
 -%}
 
@@ -40,11 +109,17 @@
   <p class="theinmag-cart-crosssell__heading">Often paired with...</p>
   <ul class="theinmag-cart-crosssell__list" role="list">
     {%- for handle in crosssell_handles -%}
-      {%- assign product = all_products[handle] -%}
+      {%- if handle == extra_mag_handle -%}
+        {%- assign product = extra_mag -%}
+      {%- else -%}
+        {%- assign product = all_products[handle] -%}
+      {%- endif -%}
       {%- if product == empty or product.handle == blank -%}{% continue %}{%- endif -%}
       {%- assign cart_key = product.handle | append: '|' -%}
       {%- if cart_handles contains cart_key -%}{% continue %}{%- endif -%}
+      {%- if product.handle == 'snack-pack' and snack_doubles -%}{% continue %}{%- endif -%}
       {%- assign variant = product.selected_or_first_available_variant -%}
+      {%- if handle == extra_mag_handle -%}{%- assign variant = extra_mag_variant -%}{%- endif -%}
       {%- unless variant and variant.available -%}{% continue %}{%- endunless -%}
 
       {%- assign subtitle = '' -%}
@@ -56,7 +131,11 @@
         {%- when 'digital-stack' -%}
           {%- assign subtitle = 'Every back issue as a PDF.' -%}
         {%- else -%}
-          {%- assign subtitle = product.description | strip_html | truncate: 60 -%}
+          {%- if product.handle == extra_mag_handle -%}
+            {%- assign subtitle = 'A print mag, in stock now.' -%}
+          {%- else -%}
+            {%- assign subtitle = product.description | strip_html | truncate: 60 -%}
+          {%- endif -%}
       {%- endcase -%}
 
       <li class="theinmag-cart-crosssell__card">
@@ -66,6 +145,7 @@
               src="{{ product.featured_image | image_url: width: 200 }}"
               alt="{{ product.featured_image.alt | default: product.title | escape }}"
               loading="lazy"
+              {% if product.handle == 'snack-pack' %}style="filter: brightness(1.1) contrast(1.06) saturate(1.2);"{% endif %}
               width="80"
               height="{{ 80 | divided_by: product.featured_image.aspect_ratio | ceil }}"
             >

@@ -64,12 +64,23 @@
   # the single-issue PDPs are untouched until Ryan flips them; only the
   # membership template sets style: shelf.
   assign strip_style = section.settings.style | default: 'classic'
+  # PICK style (Ryan, 14 Dec 2026): on the Membership page the long issue
+  # shelf becomes four big choices (Membership, Single issues, Digital
+  # Stack, Snack Pack). Keyed off the template so no admin-owned JSON has
+  # to change; every other product page keeps its strip untouched.
+  if template.suffix == 'membership'
+    assign strip_style = 'pick'
+  endif
+  assign pick_limit = 3
+  if strip_style == 'pick'
+    assign pick_limit = 6
+  endif
 
   # Fan end-cap data: the three newest real magazines' covers (sorted_handles
   # is already newest-first) plus the issue count for the sticker copy.
   assign fan_urls = ''
   assign stack_issue_count = 0
-  if strip_style == 'shelf'
+  if strip_style == 'shelf' or strip_style == 'pick'
     for sorted_handle in sorted_handles
       assign fan_issue = issues | where: 'handle', sorted_handle | first
       if fan_issue == blank
@@ -84,7 +95,7 @@
       assign fan_pre = fan_issue.metafields.theinmag.is_pre_order | default: false
       if fan_inum > 0 and fan_pre == false
         assign stack_issue_count = stack_issue_count | plus: 1
-        if stack_issue_count <= 3 and fan_issue.featured_image != blank
+        if stack_issue_count <= pick_limit and fan_issue.featured_image != blank
           assign fan_one = fan_issue.featured_image | image_url: width: 280
           if fan_urls == blank
             assign fan_urls = fan_one
@@ -98,7 +109,108 @@
   assign fan_covers = fan_urls | split: '|'
 -%}
 
-{%- if sorted_handles.size > 0 -%}
+{%- if sorted_handles.size > 0 and strip_style == 'pick' -%}
+  {%- liquid
+    assign pick_stack = nil
+    assign pick_snack = nil
+    for issue in issues
+      assign inum = issue.metafields.single_mag.issue_number.value | default: 0
+      assign is_pre = issue.metafields.theinmag.is_pre_order | default: false
+      if is_pre or inum > 0
+        continue
+      endif
+      assign has_print = false
+      for v in issue.variants
+        if v.option1 == 'Print'
+          assign has_print = true
+        endif
+      endfor
+      if has_print
+        assign pick_snack = issue
+      else
+        assign pick_stack = issue
+      endif
+    endfor
+  -%}
+<section class="theinmag-pick" aria-label="Shop theINmag" style="--tmpk-lines: url({{ 'pattern-lines-mask.png' | asset_url }});">
+  <div class="theinmag-pick__inner">
+  <p class="theinmag-pick__heading"><span class="theinmag-pick__small">Take your</span> <span class="theinmag-pick__big">pick</span></p>
+  <ul class="theinmag-pick__list" role="list">
+    {%- if membership_product != blank -%}
+      <li>
+        <a class="theinmag-pick__link" href="{{ membership_product.url }}"{% if membership_product.handle == product.handle %} aria-current="page"{% endif %}>
+          <span class="theinmag-pick__art" aria-hidden="true">
+            {%- if membership_product.featured_image != blank -%}
+              <img class="theinmag-pick__photo" src="{{ membership_product.featured_image | image_url: width: 240 }}" alt="" width="78" height="98">
+            {%- endif -%}
+          </span>
+          <span class="theinmag-pick__label">Membership</span>
+        </a>
+      </li>
+    {%- endif -%}
+    <li>
+      <a class="theinmag-pick__link" href="/pages/shop">
+        <span class="theinmag-pick__art theinmag-pick__art--fan" aria-hidden="true">
+          {%- for fan_src in fan_covers limit: 3 -%}
+            <img src="{{ fan_src }}" alt="" width="58" height="76">
+          {%- endfor -%}
+        </span>
+        <span class="theinmag-pick__label">Single issues</span>
+      </a>
+    </li>
+    {%- if pick_stack != blank -%}
+      <li>
+        <a class="theinmag-pick__link" href="{{ pick_stack.url }}">
+          <span class="theinmag-pick__art" aria-hidden="true">
+            <span class="theinmag-pick__pad">
+              {%- for fan_src in fan_covers limit: 6 -%}
+                <img src="{{ fan_src }}" alt="" width="32" height="29">
+              {%- endfor -%}
+            </span>
+            <span class="theinmag-pick__badge">All {{ stack_issue_count }}<br>{{ pick_stack.price | money_without_trailing_zeros }}</span>
+          </span>
+          <span class="theinmag-pick__label">Digital Stack</span>
+        </a>
+      </li>
+    {%- endif -%}
+    {%- if pick_snack != blank -%}
+      <li>
+        <a class="theinmag-pick__link" href="{{ pick_snack.url }}">
+          <span class="theinmag-pick__art theinmag-pick__art--two" aria-hidden="true">
+            {%- comment -%}
+              The pack's own two mags, read from its title, e.g.
+              "Snack Pack (Mag11+Mag09)" (Ryan, 14 Dec 2026: it was showing
+              Mag10). Falls back to two recent covers if the title has none.
+            {%- endcomment -%}
+            {%- liquid
+              assign snack_shown = 0
+              assign snack_labels = pick_snack.title | split: '(' | last | remove: ')' | split: '+'
+              for sl in snack_labels
+                assign sl_handle = sl | strip | downcase
+                assign sl_prod = all_products[sl_handle]
+                if sl_prod.featured_image != blank
+                  assign snack_shown = snack_shown | plus: 1
+                  echo '<img src="'
+                  echo sl_prod.featured_image | image_url: width: 160
+                  echo '" alt="" width="54" height="71">'
+                endif
+              endfor
+            -%}
+            {%- if snack_shown == 0 -%}
+              {%- for fan_src in fan_covers limit: 2 offset: 1 -%}
+                <img src="{{ fan_src }}" alt="" width="54" height="71">
+              {%- endfor -%}
+            {%- endif -%}
+            <span class="theinmag-pick__badge">2 mags</span>
+          </span>
+          <span class="theinmag-pick__label">Snack Pack</span>
+        </a>
+      </li>
+    {%- endif -%}
+  </ul>
+  </div>
+</section>
+{%- elsif sorted_handles.size > 0 -%}
 <section
   class="theinmag-issue-strip{% if strip_style == 'shelf' %} theinmag-issue-strip--shelf{% endif %}"
   style="{{ section_style }}"
@@ -685,6 +797,99 @@
       padding: 4px 7px;
     }
   }
+
+  /* ===== PICK style: the Membership page's four big choices (14 Dec 2026).
+     Inky navy band with the brand line pattern laid over it in a lighter
+     purple (Ryan tried pale yellow the same day and ruled it out). Covers
+     have no frame so they read as magazines. ===== */
+  .theinmag-pick { position: relative; overflow: hidden; background: var(--color-inky-purple-navy); padding: 14px var(--space-sm) 16px; }
+  .theinmag-pick::before { content: ''; position: absolute; inset: 0; background: var(--color-wave-purple); opacity: 0.22; -webkit-mask: var(--tmpk-lines) center / 420px auto repeat; mask: var(--tmpk-lines) center / 420px auto repeat; pointer-events: none; }
+  .theinmag-pick > * { position: relative; }
+  .theinmag-pick__heading { margin: 0 0 12px; text-align: center; font-family: var(--font-heading); font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-cream); }
+  .theinmag-pick__list { list-style: none; margin: 0 auto; padding: 0; max-width: 640px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: start; }
+  .theinmag-pick__link { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 48px; text-decoration: none; color: #ffffff; }
+  .theinmag-pick__label { font-family: var(--font-body); font-weight: 700; font-size: 14px; line-height: 1.2; letter-spacing: 0; text-align: center; }
+  .theinmag-pick__link:hover .theinmag-pick__label, .theinmag-pick__link[aria-current] .theinmag-pick__label { text-decoration: underline; text-underline-offset: 3px; }
+  .theinmag-pick__art { position: relative; width: 100%; height: 98px; display: grid; place-items: center; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45)); }
+  .theinmag-pick__art img { grid-area: 1 / 1; display: block; width: 58px; height: auto; border-radius: 2px; }
+  .theinmag-pick__art .theinmag-pick__photo { width: 78px; height: 98px; object-fit: cover; border-radius: 6px; }
+  .theinmag-pick__art--fan img:nth-child(1) { transform: translateX(14px) rotate(8deg); z-index: 3; }
+  .theinmag-pick__art--fan img:nth-child(2) { transform: rotate(-1deg); z-index: 2; }
+  .theinmag-pick__art--fan img:nth-child(3) { transform: translateX(-14px) rotate(-9deg); z-index: 1; }
+  .theinmag-pick__art--two img { width: 54px; }
+  .theinmag-pick__art--two img:nth-child(1) { transform: translateX(15px) rotate(6deg); z-index: 2; }
+  .theinmag-pick__art--two img:nth-child(2) { transform: translateX(-15px) rotate(-7deg); z-index: 1; }
+  .theinmag-pick__pad { box-sizing: border-box; width: 74px; height: 96px; padding: 5px; background: #111111; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); overflow: hidden; }
+  .theinmag-pick__art .theinmag-pick__pad img { grid-area: auto; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; border-radius: 0; }
+  .theinmag-pick__badge { position: absolute; top: -8px; right: 0; z-index: 4; min-width: 44px; padding: 5px 7px; font-family: var(--font-body); font-weight: 700; font-size: 12px; line-height: 1.15; letter-spacing: 0; text-align: center; text-transform: uppercase; transform: rotate(6deg); color: var(--color-inky-purple-navy); }
+  .theinmag-pick__badge::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--color-yellow); -webkit-mask: url(data:image/png;base64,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) center / 100% 100% no-repeat; mask: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACSCAQAAABodAkAAAAKbElEQVR42u2de2yVZx3HP+/znpYebi2UUhnQduBSQsOldIXNQOZYx0UYimxhbAY3p0zDQtz0H02c08Ro3GbEZMs0E3WROIU/NtwyRUdA54aMa6YZULksjstwowVaOuh538c/nvfcb+95e07P5X1+7z+Qtue853O+v8vze5+LQTHNwMDAcv7XSCttTGcqjYxEAIP0cJ73OU03Jzgb+TsTsJGUgBklgM5gFl3czmwmY6b5fYvznGA/+9jPiQhGiSw2RqOo6ARzWMZddFDt/NRO+zdh6+cgf2UnB7kewWj7BaCBcNBV0cFSljOPKkdh6qfpTakt/Ds2R3iNHexDAgKjVFy6cCYi7tnO4+zHcpCEsLCdf7u5bEKEIn/7Bptojri0qFx46qPdwEZ2c90juniMVgTjRX7LMicICMyixfWCua1SXhs/4Vwe0KXDeJhvc1NEi0blaA/gJp7jioMulBd0iU6tXrOXrSx1ompFOLQJjOJxehx4+UYXe0W1+DabmBRRv1G+2jOAhewfBnjJWjzDz+gsZ4dWcW8TV4cNXrIWr7GDVU5yKSuHVmmjga2O9mQRLjvyvvv4KvXlBFHd5GKOFkF76Rz6JN+lKa6gKmnXreYJrhdNe8kOrUr2D9lMW2lDVGljNrudG5clc4WjYj+/5uZShajSxiP0FN11M0fFj3mB+aWWndUQfxovFzFt5AZxC60xX3tJaG89Z0tUe6kh9vI9aiOBp+gly5YS115qiP9mVXF1qL69JRxF5qk9MPwQn6GuWAhNwOQJQkgGywpefIlziHYgUAx8zbxSciVLrlcISQ93D29WVpFvCaeQDJaZ66ZGaLNx+BCqRzwbuVZGaSObK9tIHgMChUcoAMHTZe+6yb1tyYbCIxRAkK1lUfF5eTxwf2ErQwMYxR/LNutmQ2hj8a2YnlIBYl81OyoUn0IokWyjoRCVocq8z1cwvmh5/Q6d+UdoAt+scHzqGkRyibX5RSiAW7lWdgM275WhxaNuEorpOvrVsJ0p2JU7fSJOLjawDJs92T6v6dJ9bR5lPVZp9M+GadKVZDE2ezAzTVsyXX0fkkm8wMgizicsDkKbO7jCm5kQClcvJXmYiT5x3/g+u81T3JPJ8wxX+Go5QhPSZwABbASXuY3DTlz0oEABrKLZl/hAYDGW5xmdTmzuYuBT3OhTgCAIMYUgf0odCQ0XCX0GBwkifZRASJhcbGNzJ3swIysKXLuwASwniOVbfKoKruJJRqQSkcgaRA2W4XcTWHTyQKo6xMjqwC0cptbHDhwV0iluphfiI6HI6sALqcX2OT41mJjGl5NTqcgSPmFpInPfmmQj9YliEhn1ZzOWhb4awGXWYDPrEjUospTQnb4toVNr8GuMjNdgNjR3YBRzJVrJaXAmq+IFJTI4sEUVd2oHTrAN8aNikdGBZzFHA0xorCxiQSw3kbGEWUGVr8cgqdJqgIdiq5L0AC2qWaX1l8IvPxf7aENkCJgdzPX9CCRVZqhnXVRYmbLwWgJ6DJLSvkgw3JcRaX19PKsLNcWB8l5AKWljcbiXKtJ6+kqatP7SNBZgTXiAK9Loz2B98XfEKOHndbczRslLpE0gi7JsAuHvTNxMh/pXOkTrqdYVYIYSz2BRuiQisGnkbp1AstgCFQ1FyuHKGibpBJIlCs5gDBJDpEggVfGDFW0pAU6hGZIBCiSLadcOnLWpMILpqQDawAbdA3RVC85ITiICaGOZ7kG7sk8mAzSQPJjYtNaWxpoBSyR0GiZwr25huUwjTdTEK1AAn2ey7+YBegU4jtpYgKqA+ZJ+CuzaxlIfC1AgWUgn0jfzoIeqwBrGxQKUwP3p5mFqS1nINEQBCmwm81ldQOP+ITs0RnEZwBom6A5MTjYxCtAmwL06feScRhyAJpJ2OnULNUeLK2NWE9AOnKNNUAANLGq4S49Acra68A4IcAszdQvBw+p9EUa2QleAHmw0NQIDi2qWaAf2YEFGqY0IZzNTA/TgwkGCyoW7dAb2qMAaFfnu0Cw8AhwjkEyhU4+BPblwgFoBzNdLafA6yWOcABbpJipe+zH1ggALdAb2DHC0oIVWDdCzVQnaGK9nQg8lDLbpCDgEGxSRY3S0eSlkLgmmahJDmGJ0RjBak/Ccg/t4T48/hgLwPGcE/ZqFZ4BHuSw4pVl4trdAcFhzwNuKJZvdINjLgO7E4GVix3GOgOBdTqc9llZbpgj4KlcxBf1067FIzvhMQmwLT6o8rYnk7MCSf7IfQ03xvaiJeNiO7JdY4bVylzSRnPfR6mZbdKnXJd0PzFmBP6dPbcgogMuaSI76e5/fhBcjCeCqppJTBjZ4hg8R0RXr/dqFc9rV9zS/iC6GUwAlhq4EXce/zVwM6y8cAwc0F9ytVBccY0vsYkwB9HBFj0VcN/F/xOWo/sJlzAXNxmX8O8DvEndvEwxyXCvQpf2Qa/H5Qh04ckCTcRX/3uBljPjNuFUncCehWL/WlqaB9SSh5F18bQyOsFcv889ogwR4jVeTZ5KrE1ot/sd9Lo/H8KP2JAH+xhe4klwvm4BEcIxpzNVLrdPkXoPnWE9v+uGGwGAqF5wTJvUVe2ypZIAN6bcKNCMt6l6uskJrMMF5BZdYy4uOp2Y5P8hkd8UceJuv40oH+AwuT78WwDz6fXL0nttDIh/Mhs+Me9J0FkkXlnMEs98L5wBP82MChHI5BizAn5GEsCru/ODcz9f8AyLXs4YN4BO8HZeD/Oq82wm68USD5EmD4+lgIp/iPup8mJXVIXzP8hjXvK1gjSJt45DPVKi018tXhjYqMzAxqQKmcc5HxbX6nP9gTr7OWQ8A63xTGYaQhPgBwXwezGwCv/cBQuVlx5wD4PIY9QUGDfwHyfUK157kV0wEzHxXwGpDio+QWBUZC1XauMADORxX7QFhBzucMGtVWNqwkbzOzHyljUyHOK9kryN4q4Jc1+b7BAqlvcRHTyN4mOPON1fuAz3luu+xMt9pI1vboZav86/IN1iuGFXa2EFLIdJG5gIbIMhqttMTuRmrzOKeheQy3yhc2nADEVp4hF18XFYYw0nwJWYNn+umhhh+67l8hwMxccUq4Zin7u0Q9zjaM4q9VNuMDPlu46e8G3erdknpLjySOsRD1DidT0plxbsZ2Yiri810xwTq4qeYqO5C7GQtwfzHPSMvryHAmTEylltZThcznVe2kRhFeESg3lfp7CSv8CJvRVa4yVIDmIyxhnl8mi7aqYv5QAwDSokdM6o4x194id30FAZeIaZyxGKEFuaziFtoZUzcR5QOSCNPdyCd1X7R2HaS19nJ3/kgskesXbg5l4V4VRFRHZjcyFzamUsrNzhxKFEz4fU/bu9IOnNWSEgJfbzDLnZxwFk+JDAKobtCA4wfAkbn042ihWm0Mp0pTGYC41Ls2JD9NLtUYeAC3RziTQ5wPOa9C4qOYZuNFY588R/HZCzjqWcqTUyimck0MJGRVLt6zQEG+IgL/JduTnCM05yPG3QOAzqKMJ0tmkRSfcA6xtNIEw3U00gdtVQ54G0GGKCPPi7Sx2U+4DwX6aU3xUyzYT6P8f9m8oQm5QOpWgAAAABJRU5ErkJggg==) center / 100% 100% no-repeat; }
+  @media (min-width: 750px) {
+    .theinmag-pick { padding: 18px var(--space-lg) 20px; }
+    .theinmag-pick__list { gap: 24px; }
+    .theinmag-pick__list { max-width: 560px; }
+  }
+
+  /* PICK round 3 (Ryan, 14 Dec 2026). No underline: the tile you are on
+     grows and its label turns yellow. The pattern layer is oversized and
+     tilted so each repeat shows a different slice (no obvious tiling).
+     "Take your pick" is big: on phones it sits behind the top of the
+     covers; from 750px it moves to the left on an angle inside a brush
+     shape and reads into the four tiles. */
+  .theinmag-pick::before { inset: -220% -15%; transform: rotate(-8deg); -webkit-mask-size: 520px auto; mask-size: 520px auto; }
+  .theinmag-pick__link:hover .theinmag-pick__label, .theinmag-pick__link[aria-current] .theinmag-pick__label { text-decoration: none; color: var(--color-yellow); }
+  .theinmag-pick__art { transition: transform var(--transition-hover); }
+  .theinmag-pick__link[aria-current] .theinmag-pick__art { transform: scale(1.14); }
+  .theinmag-pick__heading { position: relative; z-index: 0; margin: 4px 0 -5px; font-size: 32px; line-height: 1; letter-spacing: 0.04em; color: var(--color-soft-pink); transform: rotate(-3deg); }
+  .theinmag-pick__list { position: relative; z-index: 1; }
+  @media (prefers-reduced-motion: reduce) { .theinmag-pick__art { transition: none; } }
+  /* Phones: the heading sits behind the covers, so the photo tile is trimmed
+     to cover height and the current tile does not grow (it would hide the
+     first letter). Colour alone marks the page you are on. */
+  @media (max-width: 749px) {
+    .theinmag-pick__art .theinmag-pick__photo { width: 64px; height: 80px; }
+    .theinmag-pick__link[aria-current] .theinmag-pick__art { transform: none; }
+  }
+  @media (min-width: 750px) {
+    .theinmag-pick__inner { display: flex; align-items: center; justify-content: center; gap: 48px; }
+    .theinmag-pick__list { margin: 0; flex: 0 1 560px; }
+    .theinmag-pick__heading { isolation: isolate; flex: none; width: 190px; margin: 0; padding: 22px 30px 20px; font-size: 32px; line-height: 1.05; letter-spacing: 0.03em; color: var(--color-inky-purple-navy); transform: rotate(-6deg); }
+    .theinmag-pick__heading::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--color-soft-pink); -webkit-mask: url(data:image/png;base64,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) center / 100% 100% no-repeat; mask: url(data:image/png;base64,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) center / 100% 100% no-repeat; }
+  }
+
+  /* PICK round 4 (Ryan, 14 Dec 2026): no heading on phones. Desktop: a big
+     "PICK" with a solid offset shadow, and a small "take your" on a slight
+     angle sitting on its top left, just over the P. No shape behind. */
+  @media (max-width: 749px) { .theinmag-pick__heading { display: none; } }
+  @media (min-width: 750px) {
+    .theinmag-pick__heading { width: auto; padding: 20px 0 0; transform: none; color: var(--color-cream); }
+    .theinmag-pick__heading::before { content: none; }
+    .theinmag-pick__big { display: block; font-size: 108px; line-height: 0.9; letter-spacing: 0.04em; color: var(--color-cream); text-shadow: 4px 5px 0 var(--color-coral-dark); }
+    .theinmag-pick__small { position: absolute; top: 0; left: -10px; z-index: 1; font-size: 27px; line-height: 1; letter-spacing: 0.06em; white-space: nowrap; color: var(--color-yellow); transform: rotate(-7deg); transform-origin: left bottom; }
+  }
+
+  /* PICK round 5 (14 Dec 2026): heading all white, straight, a soft dark
+     shadow only; "take your" is bigger and overlaps the top of PICK.
+     Phone tiles step down a size so the four do not crowd each other. */
+  @media (min-width: 750px) {
+    .theinmag-pick__heading { padding-top: 17px; }
+    .theinmag-pick__big { color: #ffffff; text-shadow: 3px 4px 0 rgba(0, 0, 0, 0.45); }
+    .theinmag-pick__small { top: 0; left: 2px; font-size: 34px; color: #ffffff; transform: none; text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45); }
+  }
+  @media (max-width: 749px) {
+    .theinmag-pick__art { height: 84px; }
+    .theinmag-pick__art img { width: 48px; }
+    .theinmag-pick__art .theinmag-pick__photo { width: 56px; height: 70px; }
+    .theinmag-pick__art--two img { width: 44px; }
+    .theinmag-pick__art--fan img:nth-child(1) { transform: translateX(11px) rotate(8deg); }
+    .theinmag-pick__art--fan img:nth-child(3) { transform: translateX(-11px) rotate(-9deg); }
+    .theinmag-pick__art--two img:nth-child(1) { transform: translateX(12px) rotate(6deg); }
+    .theinmag-pick__art--two img:nth-child(2) { transform: translateX(-12px) rotate(-7deg); }
+    .theinmag-pick__pad { width: 62px; height: 80px; padding: 4px; }
+    .theinmag-pick__badge { font-size: 11px; min-width: 38px; padding: 4px 6px; right: 2px; }
+  }
+
+  /* Heading sits back a touch so the covers lead (Ryan, 14 Dec 2026). */
+  @media (min-width: 750px) { .theinmag-pick__heading { opacity: 0.8; } }
 {% endstylesheet %}
 
 {% javascript %}

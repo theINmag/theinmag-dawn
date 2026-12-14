@@ -27,6 +27,14 @@
 
 /* ----- Design token custom properties ----- */
 
+/* Light only (Ryan, 14 Dec 2026). The site has no dark version, so tell
+   browsers not to recolour it: forced dark modes (Chrome on Android's
+   auto dark, Samsung Internet, some extensions) otherwise darken the cream
+   and can break the mask-based brand shapes. */
+:root {
+  color-scheme: only light;
+}
+
 :root {
 
     /* ----- Colour pairs ----- */

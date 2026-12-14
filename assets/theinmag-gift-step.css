@@ -351,20 +351,45 @@
   display: block;
 }
 
-/* Express wallet buttons wait for an answer (they skip the question). */
-#main-cart-footer[data-gift-state="unanswered"] .cart__dynamic-checkout-buttons {
+/* Express wallet buttons are always visible (14 Dec 2026). While the gift
+   question is unanswered a see-through catcher covers them, because the
+   real buttons would skip the question. */
+.tgs-wallets {
+  position: relative;
+}
+.tgs-wallet-catch {
   display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+#main-cart-footer[data-tgs-ready][data-gift-state="unanswered"] .tgs-wallet-catch {
+  display: block;
+}
+.tgs-wallet-catch:focus-visible {
+  outline: 3px solid var(--color-purple-dark);
+  outline-offset: 2px;
 }
 .tgs-wallet-note {
-  display: none;
   margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-lavender);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
   text-align: center;
-  color: var(--color-text-muted);
+  color: var(--color-inky-purple-navy);
 }
-#main-cart-footer[data-gift-state="unanswered"] .tgs-wallet-note {
-  display: block;
+.tgs-wallet-note[hidden] {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

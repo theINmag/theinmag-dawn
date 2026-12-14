@@ -141,8 +141,13 @@
     assign field_pool = field_pool_str | split: '|'
     assign field_day_index = 'now' | date: '%j' | times: 1 | modulo: field_pool.size
     assign field_url = field_pool[field_day_index] | asset_url
+    # Each pattern's own base colour (sampled from the art, 14 Dec 2026).
+    # The top of the field fades from this flat colour into the pattern so
+    # no fish or shape is sliced by the section's top edge (Ryan).
+    assign field_base_pool = '#8dbedc|#f79f91|#d7a1ae' | split: '|'
+    assign field_base = field_base_pool[field_day_index]
     assign field_wash = section.settings.field_wash | default: 55 | divided_by: 100.0
-    assign section_style = section_style | append: ' --tmh-field-img: url(' | append: field_url | append: '); --tmh-field-wash: ' | append: field_wash | append: ';'
+    assign section_style = section_style | append: ' --tmh-field-img: url(' | append: field_url | append: '); --tmh-field-wash: ' | append: field_wash | append: '; --tmh-field-base: ' | append: field_base | append: ';'
   endif
 
   # Peek-inside data for the membership hero. The main image is a lifestyle
@@ -342,7 +347,7 @@
       {%- endcomment -%}
       {%- assign desc_body = product.metafields.single_mag.description_block -%}
       {%- if desc_body != blank -%}
-        <div class="theinmag-membership-hero__desc">
+        <div class="theinmag-membership-hero__desc theinmag-membership-hero__desc--wide">
           {{ desc_body | metafield_tag }}
         </div>
       {%- endif -%}
@@ -382,38 +387,21 @@
           assign tagline_clean = tagline_clean | slice: 0, last_index
         endif
       -%}
+      {%- comment -%}
+        Chooser rebuild (Ryan, 14 Dec 2026, grandparent on a phone): stars
+        then one centred two-line sentence, nothing else above the chooser.
+        The old italic tagline, the stray hyphen, the gifting line and the
+        top price row are gone; every price now lives on its plan card.
+      {%- endcomment -%}
       <div class="theinmag-membership-hero__tagline-row">
-        {%- if tagline_clean != blank -%}
-          <p class="theinmag-membership-hero__tagline">{{ tagline_clean }}</p>
-        {%- endif -%}
         {%- if hero_count != 0 and hero_count != blank -%}
           <a href="#theinmag-membership-reviews-heading" class="theinmag-membership-hero__rating-link" data-rating-jump aria-label="Read {{ hero_count }} customer reviews">
-            <span class="theinmag-membership-hero__rating-sep" aria-hidden="true">-</span>
             <span data-score="{{ hero_rating }}" class="jdgm-all-reviews-rating" aria-label="{{ hero_rating | round: 1 }} stars" role="img"></span>
             <span class="theinmag-membership-hero__rating-count">({{ hero_count }})</span>
           </a>
         {%- endif -%}
+        <p class="theinmag-membership-hero__tagline"><span>Real mail for creative kids.</span> <span>No ads, ever.</span></p>
       </div>
-
-      {%- comment -%}
-        "Cancel Rolling anytime" was removed 2026-09-09 (Ryan). It answered a
-        question about an option the visitor has not reached yet (the default is
-        4-Issue), it used the word "Rolling" before the picker explains it, and it
-        was already said twice more: the value row prints "cancel anytime" when
-        Rolling is selected, and the FAQ accordion says it again.
-      {%- endcomment -%}
-      <p class="theinmag-membership-hero__trust-line">Gifting? Every mag arrives addressed to them</p>
-
-      {%- comment -%}
-        "Shipping included" used to live HERE, as its own paragraph above the form,
-        which meant Rolling grew an extra row and the whole block shifted down
-        relative to 4-Issue and 8-Issue. Moved into the value row's third slot
-        2026-09-09 (Ryan: "where it says shipping included, that should go where the
-        little pill that has the saving goes, next to cancel anytime"), so every
-        length now has the same three-part shape: price, then a qualifier, then one
-        pill. The element kept its data-shipping-note hook, so the JS that toggles
-        it is unchanged.
-      {%- endcomment -%}
 
       <form
         action="{{ routes.cart_add_url }}"
@@ -421,6 +409,7 @@
         enctype="multipart/form-data"
         class="theinmag-membership-hero__form"
         data-membership-form
+        data-plain-price
       >
         <input type="hidden" name="id" data-variant-id-input value="{{ first_variant.id }}">
         <input type="hidden" name="quantity" value="1">
@@ -454,29 +443,87 @@
           <span class="theinmag-membership-hero__value-shipping" data-shipping-note hidden>Shipping included</span>
         </div>
 
+        {%- comment -%}
+          CHOOSER (Ryan, 14 Dec 2026). Two numbered steps, big cards, 16px
+          floor. The cards ARE the old pills: same data-option-name /
+          data-value / aria-pressed / data-pill-price hooks, so the form JS,
+          the ?fmt=&length= deep links and the robot's buy paths are
+          unchanged. Rolling is first and preselected (Ryan). Ticks marked
+          --print / --digital swap on the form's data-format attribute.
+        {%- endcomment -%}
         <fieldset class="theinmag-membership-hero__fieldset">
-          <legend class="theinmag-membership-hero__legend">Format</legend>
-          <div class="theinmag-membership-hero__pills" role="radiogroup" data-option-name="format">
-            <button type="button" class="theinmag-membership-hero__pill" data-value="Print" aria-pressed="true"><span class="theinmag-membership-hero__pill-title">Print</span></button>
-            <button type="button" class="theinmag-membership-hero__pill" data-value="Digital" aria-pressed="false"><span class="theinmag-membership-hero__pill-title">Digital</span></button>
+          <legend class="theinmag-membership-hero__step"><b>1</b>Print or digital?</legend>
+          <div class="theinmag-membership-hero__formats" role="group" aria-label="Print or digital" data-option-name="format">
+            <button type="button" class="theinmag-membership-hero__format" data-value="Print" aria-pressed="true">
+              {%- if product.featured_image != blank -%}
+                <img src="{{ product.featured_image | image_url: width: 500 }}" alt="A hand holding a fan of printed theINmag issues" width="500" height="375" loading="eager">
+              {%- endif -%}
+              <span class="theinmag-membership-hero__format-text"><span class="theinmag-membership-hero__dot" aria-hidden="true"></span><strong>Print</strong><em>Posted to their letterbox</em></span>
+            </button>
+            <button type="button" class="theinmag-membership-hero__format" data-value="Digital" aria-pressed="false">
+              {%- liquid
+                # The current issue's own iPad mock-up (the same image its
+                # product page shows for Digital), so it reads as one mag on
+                # a screen, not the Digital Stack (Ryan, 14 Dec 2026).
+                assign fmt_issue_handle = current_issue | downcase | strip
+                assign fmt_issue = all_products[fmt_issue_handle]
+                assign fmt_digital_img = fmt_issue.metafields.single_mag.digital_media_images.value | first
+              -%}
+              {%- if fmt_digital_img != blank -%}
+                <img src="{{ fmt_digital_img | image_url: width: 500 }}" alt="{{ current_issue }} cover on a tablet screen" width="500" height="375" loading="eager">
+              {%- else -%}
+                <img src="{{ 'snackpack_2_2_4a0346c8-f02b-4a39-8f0e-eb7fa4fc8a44.jpg' | file_img_url: '500x' }}" alt="theINmag covers on a tablet screen" width="500" height="375" loading="eager">
+              {%- endif -%}
+              <span class="theinmag-membership-hero__format-text"><span class="theinmag-membership-hero__dot" aria-hidden="true"></span><strong>Digital</strong><em>Emailed to read on a screen</em></span>
+            </button>
           </div>
         </fieldset>
 
         <fieldset class="theinmag-membership-hero__fieldset">
-          <legend class="theinmag-membership-hero__legend">Length</legend>
-          <div class="theinmag-membership-hero__pills" role="radiogroup" data-option-name="length">
-            <button type="button" class="theinmag-membership-hero__pill" data-value="4-Issue" aria-pressed="true">
-              <span class="theinmag-membership-hero__pill-title">4-Issue</span>
-              <span class="theinmag-membership-hero__pill-price" data-pill-price></span>
+          <legend class="theinmag-membership-hero__step"><b>2</b>How many issues?<small>A new mag comes out 3 times a year (Feb, June &amp; Oct)</small></legend>
+          <div class="theinmag-membership-hero__plans" role="group" aria-label="How many issues" data-option-name="length">
+            <button type="button" class="theinmag-membership-hero__plan" data-value="Rolling" aria-pressed="false">
+              
+              <span class="theinmag-membership-hero__plan-head">
+                <span class="theinmag-membership-hero__dot" aria-hidden="true"></span>
+                <span class="theinmag-membership-hero__plan-name"><strong>Rolling</strong><em>Pay as each mag comes out</em></span>
+                <span class="theinmag-membership-hero__plan-price"><span data-pill-price></span><small>each mag</small></span>
+              </span>
+              <span class="theinmag-membership-hero__plan-body">
+                <span class="theinmag-membership-hero__tick theinmag-membership-hero__tick--print">A new mag every Feb, June and Oct</span>
+                <span class="theinmag-membership-hero__tick theinmag-membership-hero__tick--digital">Emailed every Feb, June and Oct</span>
+                <span class="theinmag-membership-hero__tick">We email you before each payment</span>
+                <span class="theinmag-membership-hero__tick">Cancel any time</span>
+                <span class="theinmag-membership-hero__tick theinmag-membership-hero__tick--print">Shipping included</span>
+              </span>
             </button>
-            <button type="button" class="theinmag-membership-hero__pill theinmag-membership-hero__pill--featured" data-value="8-Issue" aria-pressed="false">
-              <span class="theinmag-membership-hero__pill-title">8-Issue</span>
-              <span class="theinmag-membership-hero__pill-price" data-pill-price></span>
-              <span class="theinmag-membership-hero__pill-chip">Best value</span>
+            <button type="button" class="theinmag-membership-hero__plan" data-value="4-Issue" aria-pressed="false">
+              
+              <span class="theinmag-membership-hero__plan-head">
+                <span class="theinmag-membership-hero__dot" aria-hidden="true"></span>
+                <span class="theinmag-membership-hero__plan-name"><strong>4 issues</strong><em>Pay once. A year of mags.</em></span>
+                <span class="theinmag-membership-hero__plan-price"><span data-pill-price></span></span>
+              </span>
+              <span class="theinmag-membership-hero__plan-body">
+                <span class="theinmag-membership-hero__tick">One payment. Nothing renews.</span>
+                <span class="theinmag-membership-hero__tick theinmag-membership-hero__tick--print">A new mag every Feb, June and Oct</span>
+                <span class="theinmag-membership-hero__tick theinmag-membership-hero__tick--digital">Emailed every Feb, June and Oct</span>
+                <span class="theinmag-membership-hero__tick theinmag-membership-hero__tick--print">Shipping included</span>
+              </span>
             </button>
-            <button type="button" class="theinmag-membership-hero__pill" data-value="Rolling" aria-pressed="false">
-              <span class="theinmag-membership-hero__pill-title">Rolling</span>
-              <span class="theinmag-membership-hero__pill-price" data-pill-price></span>
+            <button type="button" class="theinmag-membership-hero__plan" data-value="8-Issue" aria-pressed="false">
+              <span class="theinmag-membership-hero__plan-tag">Best value</span>
+              <span class="theinmag-membership-hero__plan-head">
+                <span class="theinmag-membership-hero__dot" aria-hidden="true"></span>
+                <span class="theinmag-membership-hero__plan-name"><strong>8 issues</strong><em>Pay once. Over two years of mags.</em></span>
+                <span class="theinmag-membership-hero__plan-price"><span data-pill-price></span></span>
+              </span>
+              <span class="theinmag-membership-hero__plan-body">
+                <span class="theinmag-membership-hero__tick">One payment. Nothing renews.</span>
+                <span class="theinmag-membership-hero__tick theinmag-membership-hero__tick--print">A new mag every Feb, June and Oct</span>
+                <span class="theinmag-membership-hero__tick theinmag-membership-hero__tick--digital">Emailed every Feb, June and Oct</span>
+                <span class="theinmag-membership-hero__tick theinmag-membership-hero__tick--print">Shipping included</span>
+              </span>
             </button>
           </div>
         </fieldset>
@@ -507,30 +554,21 @@
         </p>
 
         {%- comment -%}
-          CTA row: yellow ADD TO CART + outlined BUY NOW. Same pattern
-          as the typical product page. name="checkout" on Buy Now is
-          Shopify's built-in skip-cart submit - sends variant + line
-          item properties straight to /checkout.
+          ONE full width button. Buy now was removed for good on 14 Dec 2026
+          (Ryan): Add to cart opens the start picker and then lands on the
+          cart, so a second button was one more thing to read.
         {%- endcomment -%}
+        <p class="theinmag-membership-hero__need" data-need-length role="alert" hidden>Choose Rolling, 4 issues or 8 issues first.</p>
         <div class="theinmag-membership-hero__cta-row">
           <button type="submit" class="theinmag-membership-hero__cta theinmag-membership-hero__cta--primary" data-primary-cta>Add to cart</button>
-          <button type="submit" name="checkout" class="theinmag-membership-hero__cta theinmag-membership-hero__cta--secondary" data-buy-now-cta>Buy now</button>
         </div>
-
-        {%- comment -%}
-          Rolling-only billing-timing note. data-rolling-only is toggled by the
-          form JS (shown only when Length = Rolling). Clarifies that the charge
-          lands on the 1st of each drop month while the issue itself arrives
-          mid-month, so there's no surprise about the ~2-week gap.
-        {%- endcomment -%}
-        <p class="theinmag-membership-hero__rolling-note" data-rolling-only hidden>
-          Billed on the 1st of Feb, Jun &amp; Oct. Each issue arrives mid-month, around the 15th.
-        </p>
-
-        <p class="theinmag-membership-hero__microcopy">
-          Free shipping on Aussie orders over $40 &middot; Sustainably printed in Australia &middot; 120+ pages, zero ads
-        </p>
       </form>
+
+      {%- if desc_body != blank -%}
+        <div class="theinmag-membership-hero__desc theinmag-membership-hero__desc--narrow">
+          {{ desc_body | metafield_tag }}
+        </div>
+      {%- endif -%}
 
       {%- comment -%}
         Mini auto-scrolling reviews widget. Sits between the trust microcopy
@@ -651,13 +689,13 @@
   <div class="theinmag-membership-hero__floating-cart-card">
     <button type="button" class="theinmag-membership-hero__floating-cart-tap" data-floating-cart-tap aria-label="Back to the selectors">
       <span class="theinmag-membership-hero__floating-cart-eyebrow">your order</span>
-      <span class="theinmag-membership-hero__floating-cart-summary" data-floating-cart-summary>4-Issue Print</span>
+      <span class="theinmag-membership-hero__floating-cart-summary" data-floating-cart-summary>Choose your plan</span>
       <span class="theinmag-membership-hero__floating-cart-issue" data-floating-cart-issue>Start with {{ lead_issue }}</span>
     </button>
     <button type="button" class="theinmag-membership-hero__floating-cart-cta" data-floating-cart-cta aria-label="Add this Membership to cart">
       <span>Add to cart</span>
       <span aria-hidden="true">-</span>
-      <span data-floating-cart-cta-price>{{ first_variant.price | money }}</span>
+      <span data-floating-cart-cta-price></span>
     </button>
   </div>
 </aside>
@@ -1912,6 +1950,132 @@
       box-shadow: var(--shadow-button-yellow);
     }
     .theinmag-membership-hero__acc-panel { transition: none; }
+  }
+
+  /* ===== CHOOSER REBUILD (14 Dec 2026). Overrides sit last on purpose. ===== */
+  .theinmag-membership-hero__value { display: none; }
+  .theinmag-membership-hero__tagline-row { flex-direction: column; align-items: center; gap: 6px; margin: 0 0 var(--space-sm); text-align: center; }
+  .theinmag-membership-hero__rating-link { justify-content: center; }
+  .theinmag-membership-hero__rating-count { font-size: 15px; opacity: 1; }
+  .theinmag-membership-hero__tagline { font-style: normal; font-weight: 500; font-size: 18px; line-height: 1.4; opacity: 1; text-align: center; width: 100%; letter-spacing: 0; }
+  .theinmag-membership-hero__tagline span { display: block; }
+  @media (max-width: 749px) {
+    .theinmag-membership-hero__media-col { margin-bottom: -8px; }
+    .theinmag-membership-hero__desc--wide { display: none; }
+    .theinmag-membership-hero__desc--narrow { margin-top: var(--space-lg); }
+  }
+  @media (min-width: 750px) { .theinmag-membership-hero__desc--narrow { display: none; } }
+  .theinmag-membership-hero__desc { font-size: 16px; }
+
+  .theinmag-membership-hero__form, .theinmag-membership-hero__form * { letter-spacing: 0; }
+  .theinmag-membership-hero__form .theinmag-membership-hero__cta { letter-spacing: 0.02em; }
+  .theinmag-membership-hero__fieldset { margin: 0 0 var(--space-lg); min-width: 0; }
+  .theinmag-membership-hero__step { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; margin: 0 0 12px; font-family: var(--font-body); font-weight: 700; font-size: 19px; line-height: 1.2; color: var(--color-inky-purple-navy); }
+  .theinmag-membership-hero__step b { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font-size: 17px; background: var(--color-wave-peach); -webkit-mask: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAACSCAQAAABodAkAAAAKbElEQVR42u2de2yVZx3HP+/znpYebi2UUhnQduBSQsOldIXNQOZYx0UYimxhbAY3p0zDQtz0H02c08Ro3GbEZMs0E3WROIU/NtwyRUdA54aMa6YZULksjstwowVaOuh538c/nvfcb+95e07P5X1+7z+Qtue853O+v8vze5+LQTHNwMDAcv7XSCttTGcqjYxEAIP0cJ73OU03Jzgb+TsTsJGUgBklgM5gFl3czmwmY6b5fYvznGA/+9jPiQhGiSw2RqOo6ARzWMZddFDt/NRO+zdh6+cgf2UnB7kewWj7BaCBcNBV0cFSljOPKkdh6qfpTakt/Ds2R3iNHexDAgKjVFy6cCYi7tnO4+zHcpCEsLCdf7u5bEKEIn/7Bptojri0qFx46qPdwEZ2c90juniMVgTjRX7LMicICMyixfWCua1SXhs/4Vwe0KXDeJhvc1NEi0blaA/gJp7jioMulBd0iU6tXrOXrSx1ompFOLQJjOJxehx4+UYXe0W1+DabmBRRv1G+2jOAhewfBnjJWjzDz+gsZ4dWcW8TV4cNXrIWr7GDVU5yKSuHVmmjga2O9mQRLjvyvvv4KvXlBFHd5GKOFkF76Rz6JN+lKa6gKmnXreYJrhdNe8kOrUr2D9lMW2lDVGljNrudG5clc4WjYj+/5uZShajSxiP0FN11M0fFj3mB+aWWndUQfxovFzFt5AZxC60xX3tJaG89Z0tUe6kh9vI9aiOBp+gly5YS115qiP9mVXF1qL69JRxF5qk9MPwQn6GuWAhNwOQJQkgGywpefIlziHYgUAx8zbxSciVLrlcISQ93D29WVpFvCaeQDJaZ66ZGaLNx+BCqRzwbuVZGaSObK9tIHgMChUcoAMHTZe+6yb1tyYbCIxRAkK1lUfF5eTxwf2ErQwMYxR/LNutmQ2hj8a2YnlIBYl81OyoUn0IokWyjoRCVocq8z1cwvmh5/Q6d+UdoAt+scHzqGkRyibX5RSiAW7lWdgM275WhxaNuEorpOvrVsJ0p2JU7fSJOLjawDJs92T6v6dJ9bR5lPVZp9M+GadKVZDE2ezAzTVsyXX0fkkm8wMgizicsDkKbO7jCm5kQClcvJXmYiT5x3/g+u81T3JPJ8wxX+Go5QhPSZwABbASXuY3DTlz0oEABrKLZl/hAYDGW5xmdTmzuYuBT3OhTgCAIMYUgf0odCQ0XCX0GBwkifZRASJhcbGNzJ3swIysKXLuwASwniOVbfKoKruJJRqQSkcgaRA2W4XcTWHTyQKo6xMjqwC0cptbHDhwV0iluphfiI6HI6sALqcX2OT41mJjGl5NTqcgSPmFpInPfmmQj9YliEhn1ZzOWhb4awGXWYDPrEjUospTQnb4toVNr8GuMjNdgNjR3YBRzJVrJaXAmq+IFJTI4sEUVd2oHTrAN8aNikdGBZzFHA0xorCxiQSw3kbGEWUGVr8cgqdJqgIdiq5L0AC2qWaX1l8IvPxf7aENkCJgdzPX9CCRVZqhnXVRYmbLwWgJ6DJLSvkgw3JcRaX19PKsLNcWB8l5AKWljcbiXKtJ6+kqatP7SNBZgTXiAK9Loz2B98XfEKOHndbczRslLpE0gi7JsAuHvTNxMh/pXOkTrqdYVYIYSz2BRuiQisGnkbp1AstgCFQ1FyuHKGibpBJIlCs5gDBJDpEggVfGDFW0pAU6hGZIBCiSLadcOnLWpMILpqQDawAbdA3RVC85ITiICaGOZ7kG7sk8mAzSQPJjYtNaWxpoBSyR0GiZwr25huUwjTdTEK1AAn2ey7+YBegU4jtpYgKqA+ZJ+CuzaxlIfC1AgWUgn0jfzoIeqwBrGxQKUwP3p5mFqS1nINEQBCmwm81ldQOP+ITs0RnEZwBom6A5MTjYxCtAmwL06feScRhyAJpJ2OnULNUeLK2NWE9AOnKNNUAANLGq4S49Acra68A4IcAszdQvBw+p9EUa2QleAHmw0NQIDi2qWaAf2YEFGqY0IZzNTA/TgwkGCyoW7dAb2qMAaFfnu0Cw8AhwjkEyhU4+BPblwgFoBzNdLafA6yWOcABbpJipe+zH1ggALdAb2DHC0oIVWDdCzVQnaGK9nQg8lDLbpCDgEGxSRY3S0eSlkLgmmahJDmGJ0RjBak/Ccg/t4T48/hgLwPGcE/ZqFZ4BHuSw4pVl4trdAcFhzwNuKJZvdINjLgO7E4GVix3GOgOBdTqc9llZbpgj4KlcxBf1067FIzvhMQmwLT6o8rYnk7MCSf7IfQ03xvaiJeNiO7JdY4bVylzSRnPfR6mZbdKnXJd0PzFmBP6dPbcgogMuaSI76e5/fhBcjCeCqppJTBjZ4hg8R0RXr/dqFc9rV9zS/iC6GUwAlhq4EXce/zVwM6y8cAwc0F9ytVBccY0vsYkwB9HBFj0VcN/F/xOWo/sJlzAXNxmX8O8DvEndvEwxyXCvQpf2Qa/H5Qh04ckCTcRX/3uBljPjNuFUncCehWL/WlqaB9SSh5F18bQyOsFcv889ogwR4jVeTZ5KrE1ot/sd9Lo/H8KP2JAH+xhe4klwvm4BEcIxpzNVLrdPkXoPnWE9v+uGGwGAqF5wTJvUVe2ypZIAN6bcKNCMt6l6uskJrMMF5BZdYy4uOp2Y5P8hkd8UceJuv40oH+AwuT78WwDz6fXL0nttDIh/Mhs+Me9J0FkkXlnMEs98L5wBP82MChHI5BizAn5GEsCru/ODcz9f8AyLXs4YN4BO8HZeD/Oq82wm68USD5EmD4+lgIp/iPup8mJXVIXzP8hjXvK1gjSJt45DPVKi018tXhjYqMzAxqQKmcc5HxbX6nP9gTr7OWQ8A63xTGYaQhPgBwXwezGwCv/cBQuVlx5wD4PIY9QUGDfwHyfUK157kV0wEzHxXwGpDio+QWBUZC1XauMADORxX7QFhBzucMGtVWNqwkbzOzHyljUyHOK9kryN4q4Jc1+b7BAqlvcRHTyN4mOPON1fuAz3luu+xMt9pI1vboZav86/IN1iuGFXa2EFLIdJG5gIbIMhqttMTuRmrzOKeheQy3yhc2nADEVp4hF18XFYYw0nwJWYNn+umhhh+67l8hwMxccUq4Zin7u0Q9zjaM4q9VNuMDPlu46e8G3erdknpLjySOsRD1DidT0plxbsZ2Yiri810xwTq4qeYqO5C7GQtwfzHPSMvryHAmTEylltZThcznVe2kRhFeESg3lfp7CSv8CJvRVa4yVIDmIyxhnl8mi7aqYv5QAwDSokdM6o4x194id30FAZeIaZyxGKEFuaziFtoZUzcR5QOSCNPdyCd1X7R2HaS19nJ3/kgskesXbg5l4V4VRFRHZjcyFzamUsrNzhxKFEz4fU/bu9IOnNWSEgJfbzDLnZxwFk+JDAKobtCA4wfAkbn042ihWm0Mp0pTGYC41Ls2JD9NLtUYeAC3RziTQ5wPOa9C4qOYZuNFY588R/HZCzjqWcqTUyimck0MJGRVLt6zQEG+IgL/JduTnCM05yPG3QOAzqKMJ0tmkRSfcA6xtNIEw3U00gdtVQ54G0GGKCPPi7Sx2U+4DwX6aU3xUyzYT6P8f9m8oQm5QOpWgAAAABJRU5ErkJggg==) center / contain no-repeat; mask: url(data:image/png;base64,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) center / contain no-repeat; }
+
+  .theinmag-membership-hero__formats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .theinmag-membership-hero__plans { display: grid; gap: 12px; }
+  .theinmag-membership-hero__format, .theinmag-membership-hero__plan { appearance: none; position: relative; display: block; width: 100%; margin: 0; padding: 0; text-align: left; font-family: var(--font-body); color: var(--color-inky-purple-navy); background: #ffffff; border: 2px solid var(--color-wave-coral); border-radius: 18px; cursor: pointer; transition: background var(--transition-standard), border-color var(--transition-standard), box-shadow var(--transition-standard); }
+  .theinmag-membership-hero__format { overflow: hidden; }
+  .theinmag-membership-hero__format img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+  .theinmag-membership-hero__format-text { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 6px 10px; align-items: center; padding: 12px 12px 14px; }
+  .theinmag-membership-hero__format-text strong { font-size: 19px; font-weight: 700; line-height: 1.2; }
+  .theinmag-membership-hero__format-text em { grid-column: 1 / -1; font-style: normal; font-size: 16px; line-height: 1.3; }
+  .theinmag-membership-hero__format[aria-pressed='true'], .theinmag-membership-hero__plan[aria-pressed='true'] { background: var(--color-lavender); border-color: var(--color-purple-dark); box-shadow: 0 4px 0 var(--color-wave-purple); }
+  .theinmag-membership-hero__format:focus-visible, .theinmag-membership-hero__plan:focus-visible { outline: 3px solid var(--color-purple-dark); outline-offset: 3px; }
+  .theinmag-membership-hero__plan[hidden] { display: none; }
+  .theinmag-membership-hero__dot { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--color-purple-dark); background: #ffffff; display: grid; place-items: center; }
+  [aria-pressed='true'] .theinmag-membership-hero__dot::after { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--color-purple-dark); }
+  .theinmag-membership-hero__plan-head { display: flex; align-items: center; gap: 12px; padding: 16px; min-height: 68px; box-sizing: border-box; }
+  .theinmag-membership-hero__plan-name { flex: 1; min-width: 0; }
+  .theinmag-membership-hero__plan-name strong { display: block; font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .theinmag-membership-hero__plan-name em { display: block; font-style: normal; font-size: 16px; line-height: 1.3; }
+  .theinmag-membership-hero__plan-price { font-size: 27px; font-weight: 700; line-height: 1.1; text-align: right; white-space: nowrap; }
+  .theinmag-membership-hero__plan-price small { display: block; font-size: 15px; font-weight: 500; }
+  .theinmag-membership-hero__plan-body { display: none; padding: 0 16px 16px 54px; }
+  .theinmag-membership-hero__plan[aria-pressed='true'] .theinmag-membership-hero__plan-body { display: block; }
+  .theinmag-membership-hero__tick { display: block; position: relative; font-size: 16px; line-height: 1.4; padding: 5px 0 5px 28px; }
+  .theinmag-membership-hero__tick::before { content: '\2713'; position: absolute; left: 0; top: 3px; font-weight: 700; font-size: 18px; color: var(--color-sage-dark); }
+  .theinmag-membership-hero__tick--digital { display: none; }
+  .theinmag-membership-hero__form[data-format='Digital'] .theinmag-membership-hero__tick--print { display: none; }
+  .theinmag-membership-hero__form[data-format='Digital'] .theinmag-membership-hero__tick--digital { display: block; }
+  .theinmag-membership-hero__plan-tag { position: absolute; top: -18px; right: 14px; z-index: 1; width: 112px; height: 44px; display: grid; place-items: center; transform: rotate(-3deg); font-size: 13px; font-weight: 700; text-transform: uppercase; }
+  .theinmag-membership-hero__plan-tag::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--color-yellow); -webkit-mask: url(data:image/png;base64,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) center / 100% 100% no-repeat; mask: url(data:image/png;base64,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) center / 100% 100% no-repeat; }
+
+  .theinmag-membership-hero__start-hint { margin: 0 0 var(--space-sm); font-size: 16px; opacity: 1; }
+  .theinmag-membership-hero__start-note { font-size: 16px; }
+  .theinmag-membership-hero__cta-row { display: block; margin: var(--space-md) 0 0; }
+  .theinmag-membership-hero__form .theinmag-membership-hero__cta { display: block; width: 100%; max-width: none; min-height: 64px; font-size: 23px; }
+
+  /* Round 2 (Ryan, 14 Dec 2026): how long each plan lasts, title centred on
+     desktop too, and the big type is for PHONES only. From 750px up the
+     chooser steps back down to desktop sizes. */
+  .theinmag-membership-hero__title { text-align: center; }
+  .theinmag-membership-hero__step { flex-wrap: wrap; }
+  .theinmag-membership-hero__step small { flex-basis: 100%; padding-left: 44px; margin-top: -6px; font-size: 16px; font-weight: 500; }
+  @media (min-width: 750px) {
+    .theinmag-membership-hero__tagline { font-size: 15px; }
+    .theinmag-membership-hero__rating-count { font-size: 13px; }
+    .theinmag-membership-hero__desc { font-size: 15px; }
+    .theinmag-membership-hero__fieldset { margin-bottom: var(--space-md); }
+    .theinmag-membership-hero__step { font-size: 16px; margin-bottom: 10px; }
+    .theinmag-membership-hero__step b { width: 28px; height: 28px; font-size: 14px; }
+    .theinmag-membership-hero__step small { padding-left: 38px; font-size: 14px; }
+    .theinmag-membership-hero__format-text { grid-template-columns: 20px minmax(0, 1fr); padding: 10px 12px 12px; }
+    .theinmag-membership-hero__format-text strong { font-size: 16px; }
+    .theinmag-membership-hero__format-text em, .theinmag-membership-hero__plan-name em { font-size: 14px; }
+    .theinmag-membership-hero__dot { width: 20px; height: 20px; }
+    [aria-pressed='true'] .theinmag-membership-hero__dot::after { width: 10px; height: 10px; }
+    .theinmag-membership-hero__plan-head { padding: 12px 14px; min-height: 56px; }
+    .theinmag-membership-hero__plan-name strong { font-size: 16px; }
+    .theinmag-membership-hero__plan-price { font-size: 21px; }
+    .theinmag-membership-hero__plan-price small { font-size: 13px; }
+    .theinmag-membership-hero__plan-body { padding: 0 14px 12px 46px; }
+    .theinmag-membership-hero__tick { font-size: 14px; padding: 3px 0 3px 24px; }
+    .theinmag-membership-hero__tick::before { font-size: 15px; }
+    .theinmag-membership-hero__plan-tag { width: 96px; height: 38px; top: -16px; font-size: 11px; }
+    .theinmag-membership-hero__start-hint, .theinmag-membership-hero__start-note { font-size: 14px; }
+    .theinmag-membership-hero__form .theinmag-membership-hero__cta { min-height: 54px; font-size: 18px; }
+  }
+
+  /* Round 3 (14 Dec 2026): nudge shown when Add to cart is pressed with no
+     plan chosen, and the review card's desktop home under the write-up. */
+  .theinmag-membership-hero__need { margin: 0 0 var(--space-sm); padding: 12px 14px; border: 2px solid var(--color-coral-dark); border-radius: 14px; background: var(--color-salmon); font-family: var(--font-body); font-weight: 700; font-size: 16px; line-height: 1.35; letter-spacing: 0; color: var(--color-inky-purple-navy); }
+  .theinmag-membership-hero__need[hidden] { display: none; }
+  @media (min-width: 750px) { .theinmag-membership-hero__media-col > .theinmag-membership-hero__mini-reviews { margin-top: var(--space-lg); } }
+
+  /* Review tile (Ryan, 14 Dec 2026): reads as a real review card, white
+     with a soft shadow, and on desktop it is a contained tile under the
+     write-up, not a full width band. */
+  .theinmag-membership-hero__mini-reviews-bubble { border: 1px solid rgba(42, 31, 61, 0.08); border-radius: 16px; padding: 18px 20px 14px; box-shadow: 0 10px 28px rgba(42, 31, 61, 0.14), 0 2px 6px rgba(42, 31, 61, 0.06); }
+  @media (min-width: 750px) { .theinmag-membership-hero__media-col > .theinmag-membership-hero__mini-reviews { max-width: 440px; } }
+
+  /* Round 5 (14 Dec 2026): Buy now is back under Add to cart; the words in
+     both buttons are bigger while the buttons keep their height; the
+     desktop review tile sits centred under the write-up. */
+  .theinmag-membership-hero__cta-row { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 12px; }
+  .theinmag-membership-hero__form .theinmag-membership-hero__cta { font-size: 26px; padding-top: 8px; padding-bottom: 8px; }
+  @media (min-width: 750px) {
+    .theinmag-membership-hero__form .theinmag-membership-hero__cta { font-size: 23px; }
+    .theinmag-membership-hero__media-col > .theinmag-membership-hero__mini-reviews { margin-left: auto; margin-right: auto; }
+  }
+
+  /* Step 3 (Ryan, 14 Dec 2026): the "pick which mag arrives first" line
+     carries a 3 in the same blob as steps 1 and 2. Drawn with ::before
+     because the form JS rewrites this line's text. */
+  .theinmag-membership-hero__start-hint { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .theinmag-membership-hero__start-hint[hidden] { display: none; }
+  .theinmag-membership-hero__start-hint::before { content: '3'; flex: none; width: 34px; height: 34px; display: grid; place-items: center; font-size: 17px; font-weight: 700; background: var(--color-wave-peach); -webkit-mask: url(data:image/png;base64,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) center / contain no-repeat; mask: url(data:image/png;base64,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) center / contain no-repeat; }
+  @media (min-width: 750px) { .theinmag-membership-hero__start-hint::before { width: 28px; height: 28px; font-size: 14px; } }
+
+  /* Soft top edge for the colour field (Ryan, 14 Dec 2026): the pattern
+     tiles from the section's top, which sliced a fish under the picker.
+     A flat band of the pattern's own base colour fades into it instead. */
+  .theinmag-membership-hero--field::before {
+    background-image: linear-gradient(to bottom, var(--tmh-field-base, transparent) 0, var(--tmh-field-base, transparent) 10px, transparent 72px), var(--tmh-field-img);
+    background-size: 100% 72px, 100vw auto;
+    background-position: top center, top center;
+    background-repeat: no-repeat, repeat;
   }
 {% endstylesheet %}
 

@@ -63,6 +63,10 @@
     var history = [];
     var current = 'ask';
     var passing = false;
+    // True when the gift question was opened from a wallet button (Shop Pay,
+    // PayPal, Google Pay). Those are Shopify iframes whose tap cannot be
+    // replayed, so that path ends back on the cart, not in checkout.
+    var walletIntent = false;
     var noTimer = null;
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -628,7 +632,18 @@
 
     function renderPage() {
       syncHidden();
-      footer.setAttribute('data-gift-state', !active() ? 'na' : (needsAnswer() ? 'unanswered' : 'answered'));
+      var giftState = !active() ? 'na' : (needsAnswer() ? 'unanswered' : 'answered');
+      footer.setAttribute('data-gift-state', giftState);
+      // The catcher only shows once this script is running, so a failed
+      // script load never leaves a dead cover over the wallet buttons.
+      footer.setAttribute('data-tgs-ready', '');
+      // While unanswered the real wallet buttons are out of the tab order
+      // too (the catcher covers taps, inert covers the keyboard).
+      var walletBtns = footer.querySelector('.cart__dynamic-checkout-buttons');
+      if (walletBtns) walletBtns.inert = giftState === 'unanswered';
+      // The "now tap your button" line only makes sense once answered.
+      var walletNote = footer.querySelector('[data-tgs-wallet-note]');
+      if (walletNote && giftState !== 'answered') walletNote.hidden = true;
       if (!summary) return;
       summary.hidden = !state.answer;
       if (!summaryText) return;
@@ -675,7 +690,7 @@
         if (doneSelf) doneSelf.hidden = !selfWrapActive();
         // Memberships keep "Go to checkout"; a single mag gift reads "Got it".
         var goBtn = root.querySelector('[data-tgd-go]');
-        if (goBtn) goBtn.textContent = state.membership ? 'Go to checkout' : 'Got it';
+        if (goBtn) goBtn.textContent = walletIntent ? 'Choose how to pay' : (state.membership ? 'Go to checkout' : 'Got it');
       }
       // Focus the slide's first control (title for screen readers on later slides)
       setTimeout(function () {
@@ -692,6 +707,8 @@
 
     function open(startAt) {
       clearTimeout(noTimer);
+      var openNote = document.querySelector('[data-tgs-wallet-note]');
+      if (openNote) openNote.hidden = true;
       history = [];
       Array.prototype.forEach.call(root.querySelectorAll('[data-tgd-step]'), function (s) { s.hidden = true; });
       current = startAt || 'ask';
@@ -703,6 +720,8 @@
 
     var closingByButton = false;
     function close() {
+      // Closing by any route ends a wallet-button visit to the question.
+      walletIntent = false;
       closingByButton = true;
       clearTimeout(noTimer);
       // A half-filled wrap address never counts; keep whatever message was typed.
@@ -716,6 +735,16 @@
 
     function goCheckout() {
       if (passing) return;
+      if (walletIntent) {
+        walletIntent = false;
+        clearTimeout(noTimer);
+        close();
+        var wNote = document.querySelector('[data-tgs-wallet-note]');
+        var wRow = document.querySelector('.tgs-wallets');
+        if (wNote) { wNote.hidden = false; wNote.setAttribute('tabindex', '-1'); wNote.focus({ preventScroll: true }); }
+        if (wRow && wRow.scrollIntoView) wRow.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+        return;
+      }
       var form = document.getElementById('cart');
       var btn = document.getElementById('checkout');
       // The planless-membership guard disables Check out; respect it.
@@ -739,6 +768,7 @@
     });
     dialog.addEventListener('close', function () {
       clearTimeout(noTimer);
+      walletIntent = false; // Escape and backdrop closes end a wallet visit too
       // Escape key closes natively and skips close(): save what was typed.
       if (!closingByButton && !passing) {
         if (wrapForm && !wrapForm.hidden && missing().length) state.wrap = false;
@@ -756,7 +786,7 @@
     });
 
     root.querySelectorAll('[data-tgs-open]').forEach(function (b) {
-      b.addEventListener('click', function () { open('ask'); });
+      b.addEventListener('click', function () { walletIntent = false; open('ask'); });
     });
 
     root.querySelectorAll('[data-tgd-answer]').forEach(function (b) {
@@ -885,10 +915,23 @@
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
       passing = false;
+      walletIntent = false;
+      var backNote = document.querySelector('[data-tgs-wallet-note]');
+      if (backNote) backNote.hidden = true;
       closingByButton = true;
       if (dialog.open && typeof dialog.close === 'function') dialog.close();
       document.documentElement.classList.remove('tgd-open');
       renderPage();
+    });
+
+    /* ---------- wallet buttons: ask first, then hand back ---------- */
+    document.addEventListener('click', function (e) {
+      var catcher = e.target && e.target.closest ? e.target.closest('[data-tgs-wallet-catch]') : null;
+      if (!catcher) return;
+      e.preventDefault();
+      if (!active() || !needsAnswer()) { renderPage(); return; }
+      walletIntent = true;
+      open(state.answer === 'Yes' ? 'wrap' : 'ask');
     });
 
     /* ---------- the checkout gate ---------- */
@@ -900,6 +943,7 @@
       var submitter = e.submitter || null;
       if (submitter && submitter.name && submitter.name !== 'checkout') return;
       if (!needsAnswer()) return; // answered earlier: straight through
+      walletIntent = false;
       e.preventDefault();
       e.stopPropagation();
       // A gift whose membership arrived later only needs the wrap question.

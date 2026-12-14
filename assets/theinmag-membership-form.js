@@ -154,12 +154,43 @@
     form.querySelectorAll('[data-option-name="length"] [data-pill-price]')
   );
   function priceLabel(cents, length) {
+    /* data-plain-price (membership page chooser, 14 Dec 2026): the plan card
+       carries its own "each mag" line and whole dollar prices drop the cents. */
+    if (form.hasAttribute('data-plain-price')) return formatMoney(cents).replace(/\.00$/, '');
     return formatMoney(cents) + (length === 'Rolling' ? '/drop' : '');
   }
+
+  const needLengthEl = form.querySelector('[data-need-length]');
+
+  /* Desktop only: the rotating review card moves from under the button to
+     under the write-up in the left column, filling the blank space there
+     and shortening the scroll (Ryan, 14 Dec 2026). Phones keep it where
+     it was. Membership page chooser only (data-plain-price). */
+  (function placeMiniReviews() {
+    if (!form.hasAttribute('data-plain-price') || !window.matchMedia) return;
+    const mini = section.querySelector('[data-mini-reviews]');
+    const mediaCol = section.querySelector('.theinmag-membership-hero__media-col');
+    if (!mini || !mediaCol || !mini.parentNode) return;
+    const home = document.createComment('mini-reviews-home');
+    mini.parentNode.insertBefore(home, mini);
+    const mq = window.matchMedia('(min-width: 750px)');
+    function place() {
+      if (mq.matches) mediaCol.appendChild(mini);
+      else home.parentNode.insertBefore(mini, home.nextSibling);
+    }
+    place();
+    if (mq.addEventListener) mq.addEventListener('change', place);
+  })();
 
   function update() {
     const format = selected('format');
     const length = selected('length');
+    /* The chooser's ticks swap on this (print lines vs digital lines). */
+    form.setAttribute('data-format', format === 'Digital' ? 'Digital' : 'Print');
+    /* No plan is preselected on the membership page (Ryan, 14 Dec 2026):
+       the buyer picks Rolling, 4 or 8 themselves. Clear the nudge once
+       they have. */
+    if (length && needLengthEl) needLengthEl.hidden = true;
 
     /* Starting issue. Digital: always the current issue, say so, hide the
        first-mag row. Print: show the picked mag (cover + name + note) once
@@ -493,6 +524,17 @@
     return true;
   }
   form.addEventListener('submit', function (evt) {
+    /* Nothing chosen under "How many issues?": stop here, say so, and bring
+       the plans into view. Without this the hidden variant input would post
+       the page's first variant, a plan the buyer never picked. */
+    if (!selected('length')) {
+      evt.preventDefault();
+      evt.stopImmediatePropagation();
+      if (needLengthEl) needLengthEl.hidden = false;
+      const plans = form.querySelector('[data-option-name="length"]');
+      if (plans && plans.scrollIntoView) plans.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     const format = selected('format');
     const submitter = evt.submitter || null;
     if (!needsPick(format)) {
@@ -528,10 +570,19 @@
          in sync with whatever the user last picked - cheap insurance
          in case the card was clicked without an intervening update. */
       update();
+      /* No plan chosen yet: say so and take them back to the plans. Never
+         fall back to form.submit(), which fires no submit event and so
+         skips the plan check and the start picker. */
+      if (!selected('length')) {
+        if (needLengthEl) needLengthEl.hidden = false;
+        const plansEl = form.querySelector('[data-option-name="length"]');
+        if (plansEl && plansEl.scrollIntoView) plansEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       if (typeof form.requestSubmit === 'function') {
         form.requestSubmit();
-      } else {
-        form.submit();
+      } else if (primaryCta) {
+        primaryCta.click();
       }
     });
   }

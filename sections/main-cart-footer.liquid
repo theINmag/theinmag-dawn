@@ -240,10 +240,22 @@
               </div>
 
               {%- if additional_checkout_buttons and theinmag_planless_sub == false -%}
-                <div class="cart__dynamic-checkout-buttons additional-checkout-buttons">
-                  {{ content_for_additional_checkout_buttons }}
+                {%- comment -%}
+                  Wallet buttons are ALWAYS visible (Ryan, 14 Dec 2026: lots of
+                  grandparents rely on PayPal, never hide a payment option).
+                  They would skip the gift question, so while it is unanswered
+                  a see-through catcher sits over them: a tap opens the gift
+                  question, then the buyer lands back here with the real
+                  buttons live and a line telling them to tap again. The
+                  buttons are Shopify iframes, so the tap cannot be replayed.
+                {%- endcomment -%}
+                <div class="tgs-wallets">
+                  <div class="cart__dynamic-checkout-buttons additional-checkout-buttons">
+                    {{ content_for_additional_checkout_buttons }}
+                  </div>
+                  <button type="button" class="tgs-wallet-catch" data-tgs-wallet-catch aria-label="Quick pay buttons. One quick gift question first."></button>
                 </div>
-                <p class="tgs-wallet-note">Shop Pay and PayPal show after one quick gift question. Tap Check out to start.</p>
+                <p class="tgs-wallet-note" data-tgs-wallet-note role="status" hidden>Thanks! Now tap the button you want to pay with.</p>
               {%- endif -%}
 
               {%- comment -%}
