@@ -1,0 +1,44 @@
+{%- comment -%}
+  theinmag-bot-trap (17 Dec 2026)
+  One hidden "website" box for every newsletter form, plus one shared check.
+  People never see it. Bots fill every box they find, and a filled box stops
+  the sign-up before anything reaches Klaviyo.
+
+  Usage, inside the <form>, never as its first or last control (the flyout
+  keeps keyboard focus between its first and last controls):
+    {% render 'theinmag-bot-trap' %}
+
+  Why it looks like this:
+  - Moved off screen, not display:none. Some bots skip hidden fields.
+  - Inline style, so it can never show if a stylesheet is slow or missing.
+  - Named "website" because browsers autofill "company" but not "website".
+  - If a real person ever trips it they are told to email us. Never fake a
+    success message, or we lose a reader without knowing.
+  - The check listens in the capture phase on window, so it runs before each
+    form's own submit code. No form needs its own copy.
+{%- endcomment -%}
+<div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">
+  <label>
+    Leave this box empty
+    <input type="text" name="website" value="" tabindex="-1" autocomplete="off" data-theinmag-bot-trap data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other">
+  </label>
+</div>
+<script>
+  (function () {
+    if (window.theinmagBotTrapBound) return;
+    window.theinmagBotTrapBound = true;
+    window.addEventListener('submit', function (event) {
+      var form = event.target;
+      if (!form || !form.querySelector) return;
+      var trap = form.querySelector('[data-theinmag-bot-trap]');
+      if (!trap || !trap.value) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      var note = form.querySelector('[role="status"], [data-theinmag-flyout-error], [data-theinmag-newsletter-error]');
+      if (note) {
+        note.textContent = "Hit a snag. Email heyhey@theinmag.com.au and we'll sign you up.";
+        note.hidden = false;
+      }
+    }, true);
+  })();
+</script>

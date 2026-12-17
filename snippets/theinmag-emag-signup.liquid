@@ -52,6 +52,7 @@
           <input type="text" id="theinmag-emag-firstname-{{ u }}" name="first_name" class="theinmag-emag__input" placeholder="your first name" autocomplete="given-name">
         </div>
       {%- endif -%}
+      {% render 'theinmag-bot-trap' %}
       <div class="theinmag-emag__field">
         <label class="visually-hidden" for="theinmag-emag-email-{{ u }}">Email address</label>
         <input type="email" id="theinmag-emag-email-{{ u }}" name="email" class="theinmag-emag__input" placeholder="your email address" autocomplete="email" required>
