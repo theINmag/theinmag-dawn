@@ -12,8 +12,10 @@
   - Moved off screen, not display:none. Some bots skip hidden fields.
   - Inline style, so it can never show if a stylesheet is slow or missing.
   - Named "website" because browsers autofill "company" but not "website".
-  - If a real person ever trips it they are told to email us. Never fake a
-    success message, or we lose a reader without knowing.
+  - A real person must never be locked out (Ryan, 17 Dec 2026). If autofill
+    ever fills the box, we empty it and ask for one more tap, and that tap goes
+    through. Trip it again and the note adds our email address too. What they
+    typed stays put. Never fake a success message.
   - The check listens in the capture phase on window, so it runs before each
     form's own submit code. No form needs its own copy.
 {%- endcomment -%}
@@ -34,9 +36,14 @@
       if (!trap || !trap.value) return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      trap.value = '';
+      var trips = (Number(form.getAttribute('data-bot-trap-trips')) || 0) + 1;
+      form.setAttribute('data-bot-trap-trips', trips);
       var note = form.querySelector('[role="status"], [data-theinmag-flyout-error], [data-theinmag-newsletter-error]');
       if (note) {
-        note.textContent = "Hit a snag. Email heyhey@theinmag.com.au and we'll sign you up.";
+        note.textContent = trips > 1
+          ? "Still stuck? Tap the button again, or email heyhey@theinmag.com.au and we'll sign you up."
+          : 'Nearly there. Tap the button once more.';
         note.hidden = false;
       }
     }, true);
