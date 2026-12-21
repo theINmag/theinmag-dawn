@@ -140,9 +140,10 @@
   endif
   if banner_mode
     assign heading_tag = 'h2'
-    if hero_state == 'onsale'
-      assign eyebrow = hero_mag | append: ' out now'
-    endif
+    comment
+      No eyebrow in banner mode (Ryan, 22 Dec 2026: "Mag11 out now" read as
+      AI filler). The cover already names the issue.
+    endcomment
   endif
 
   assign primary_url = '/products/' | append: hero_handle
@@ -662,6 +663,13 @@
     font-size: 13px;
     color: var(--color-inky-purple-navy);
     opacity: 0.82;
+  }
+  /* Phones (22 Dec 2026, Ryan): beside the stars the line broke into three
+     short rows. Stars on their own row, the words underneath. */
+  @media (max-width: 479px) {
+    .theinmag-shop-hero__rating { flex-wrap: wrap; row-gap: 6px; }
+    .theinmag-shop-hero__rating .jdgm-all-reviews-rating { flex: 0 0 100%; }
+    .theinmag-shop-hero__rating-meta { text-wrap: balance; }
   }
 
   /* Price line - subdued, between rating and CTAs. */

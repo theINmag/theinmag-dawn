@@ -130,6 +130,21 @@
     that draws a tile, a spotlight card or a schema entry.
   endcomment
   assign fixed_cat = section.settings.fixed_category | default: '' | strip
+  comment
+    22 Dec 2026: the one-category words are variables, so a new category page
+    (writing, then any other) is a template plus one "when" here, never a
+    second copy of this section. Everything else on the page is shared.
+  endcomment
+  assign fixed_kinds = ''
+  assign fixed_article = 'a'
+  case fixed_cat
+    when 'art'
+      assign fixed_kinds = 'drawing, painting, design and colouring'
+      assign fixed_article = 'an'
+    when 'writing'
+      assign fixed_kinds = 'story writing, poetry, reading and spelling'
+  endcase
+  assign fixed_title = fixed_cat | capitalize
   assign scope_str = ''
   assign scope_count = 0
   assign scope_has_annual = false
@@ -238,17 +253,17 @@
        reveals. Each tile gets a random kid character (top on desktop,
        alternating L/R on mobile horizontal layout).
   ============================================================ {%- endcomment -%}
-  {%- if fixed_cat == 'art' -%}
+  {%- if fixed_cat != blank -%}
     {%- comment -%} ART SPLASH (Ryan, 1 Dec 2026): the main page's art tile, big, with a
     random mINion, on screen for about half a second while the list loads, then a
     wiggle and a fade. Decorative only (aria-hidden, no pointer events), skipped
     under reduced motion and on #comp- deep links. The character is filled by the
     same pool code as the gate tiles (it carries data-choice-character). {%- endcomment -%}
     <div class="theinmag-comps__splash" data-comps-splash aria-hidden="true">
-      <div class="theinmag-comps__choice-btn theinmag-comps__choice-btn--art theinmag-comps__splash-card">
+      <div class="theinmag-comps__choice-btn theinmag-comps__choice-btn--{{ fixed_cat }} theinmag-comps__splash-card">
         <span class="theinmag-comps__choice-btn-character" data-choice-character></span>
         <span class="theinmag-comps__choice-btn-stack">
-          <span class="theinmag-comps__choice-btn-label">art</span>
+          <span class="theinmag-comps__choice-btn-label">{{ fixed_cat }}</span>
           <span class="theinmag-comps__choice-btn-sub">competitions for aussie kids</span>
         </span>
       </div>
@@ -264,8 +279,8 @@
         "2026"), the family of queries this page actually wins.
       {%- endcomment -%}
       <h1 id="theinmag-comps-h1" class="visually-hidden">{{ h1_text }}</h1>
-      {%- if fixed_cat == 'art' -%}
-      <p class="visually-hidden">A free list of {{ comp_size }} real art competitions for kids in Australia in {{ seo_year }}: drawing, painting, design and colouring competitions, local and national, pulled into one spot. Filter by age (4-6, 7-9, 10-12, 13-16) and state (NSW, VIC, QLD, WA, SA, TAS, NT, ACT, national). Most are free to enter. Checked weekly by theINmag, Australia's magazine made by kids for kids. Looking for writing, photography, film, STEM or performance competitions? They are all on the full kids' competitions page.</p>
+      {%- if fixed_cat != blank -%}
+      <p class="visually-hidden">A free list of {{ comp_size }} real {{ fixed_cat }} competitions for kids in Australia in {{ seo_year }}: {{ fixed_kinds }} competitions, local and national, pulled into one spot. Filter by age (4-6, 7-9, 10-12, 13-16) and state (NSW, VIC, QLD, WA, SA, TAS, NT, ACT, national). Most are free to enter. Checked weekly by theINmag, Australia's magazine made by kids for kids. Looking for other kinds of competitions? They are all on the full kids' competitions page.</p>
       {%- else -%}
       <p class="visually-hidden">A free directory of {{ comp_size }} real Australian competitions for kids in {{ seo_year }}, pulled from all over the country into one spot - art competitions, writing competitions, photography and film competitions, STEM and maths competitions, performance and music competitions, and social good competitions. Filter by category, age (4-6, 7-9, 10-12, 13-16) and state (NSW, VIC, QLD, WA, SA, TAS, NT, ACT, national). Most are free to enter. Updated weekly by theINmag, Australia's magazine made by kids for kids.</p>
       {%- endif -%}
@@ -312,11 +327,11 @@
   <div class="theinmag-comps__stage">
 
     <div class="theinmag-comps__filter-bar" data-filter-bar>
-      {%- if fixed_cat == 'art' -%}
+      {%- if fixed_cat != blank -%}
         {%- comment -%} Fable review 1 Dec: on a phone nothing visible said "art", so a
         Google visitor could not tell where they had landed. One line, the page's own
         tagline voice, first in the bar. {%- endcomment -%}
-        <p class="theinmag-comps__fixed-line">Art competitions for Aussie kids. <br>Updated weekly.</p>
+        <p class="theinmag-comps__fixed-line">{{ fixed_title }} competitions for Aussie kids. <br>Updated weekly.</p>
       {%- endif -%}
       <label class="theinmag-comps__search-wrap">
         <span class="visually-hidden">Search</span>
@@ -324,7 +339,7 @@
           type="search"
           class="theinmag-comps__search"
           data-comps-search
-          placeholder="{% if fixed_cat == 'art' %}search art comps{% else %}search comps{% endif %}"
+          placeholder="{% if fixed_cat != blank %}search {{ fixed_cat }} comps{% else %}search comps{% endif %}"
           autocomplete="off"
         >
       </label>
@@ -796,7 +811,7 @@
         fitTopPicks() hides it on screens too short to hold it, so the top pick always
         wins the space. {%- endcomment -%}
         <div class="theinmag-comps__missed-stamp is-deciding" data-getpub>
-          <p class="theinmag-comps__missed-stamp-copy">{% if fixed_cat == 'art' %}missed an art comp?{% else %}missed a comp?{% endif %}</p>
+          <p class="theinmag-comps__missed-stamp-copy">{% if fixed_cat != blank %}missed {{ fixed_article }} {{ fixed_cat }} comp?{% else %}missed a comp?{% endif %}</p>
           <button type="button" class="theinmag-comps__missed-btn" data-open-suggest>suggest one</button>
         </div>
 
@@ -816,8 +831,17 @@
   {%- comment -%} ============================================================
        Footer transition line - tiny meta below the stage
   ============================================================ {%- endcomment -%}
+  {%- comment -%}
+    FOOT ROW (22 Dec 2026, Ryan). One block instead of three stacked, so
+    the mag banner below sits higher. 1100px up: the "checked weekly" note
+    top left on two lines, the floating e-mag cover in the middle, the
+    signup on the right. 750 to 1099px: note on top, cover beside the form.
+    Phones: note, then a small cover beside the heading, then the fields.
+  {%- endcomment -%}
+  <div class="theinmag-comps__foot">
+  <div class="theinmag-comps__foot-note">
   <p class="theinmag-comps__updated theinmag-comps__updated--with-note">
-    checked weekly. last reviewed {{ last_updated }}.
+    <span class="theinmag-comps__nobreak">Checked weekly.</span> <span class="theinmag-comps__nobreak">Last reviewed {{ last_updated }}.</span>
   </p>
   {%- comment -%}
     WRONG-DATE LINE (2 Dec 2026, Ryan). One quiet line so a parent, teacher
@@ -829,8 +853,9 @@
     version (a link cannot sit inside a link).
   {%- endcomment -%}
   <p class="theinmag-comps__spotted">
-    spotted a wrong date? <a class="theinmag-comps__spotted-link" href="mailto:heyhey@theinmag.com.au?subject=Competitions%20page%3A%20something%20looks%20wrong">email us and we'll fix it</a>.
+    Spotted a wrong date? <a class="theinmag-comps__spotted-link" href="mailto:heyhey@theinmag.com.au?subject=Competitions%20page%3A%20something%20looks%20wrong">Email us and we'll fix it</a>.
   </p>
+  </div>
 
   {%- comment -%} ============================================================
        E-mag signup (2026-11-25, Ryan). A quiet footer-style form on the
@@ -854,8 +879,9 @@
       >
     </div>
     <div class="theinmag-comps__signup-body">
-    <h2 class="theinmag-comps__signup-heading" id="theinmag-comps-signup-heading">Grab the <span class="theinmag-comps__signup-free">FREE</span> e-mag</h2>
-    <p class="theinmag-comps__signup-sub">Plus a monthly round-up of new competitions for Aussie kids.</p>
+    <h2 class="theinmag-comps__signup-heading" id="theinmag-comps-signup-heading">Grab the <span class="theinmag-comps__signup-free">FREE</span> <span class="theinmag-comps__nobreak">e-mag</span></h2>
+    {%- comment -%} Same promise as /pages/newsletter (Ryan, 22 Dec 2026): we do not send a monthly competitions round-up. {%- endcomment -%}
+    <p class="theinmag-comps__signup-sub">Plus a monthly hit of kid creativity, straight to your INbox.</p>
     <form
       class="theinmag-comps__signup-form"
       data-comps-signup-form
@@ -878,6 +904,7 @@
     </form>
     </div>
   </section>
+  </div>
 
   {%- comment -%} ============================================================
        Suggest-a-comp modal (lightbox)
@@ -1043,8 +1070,8 @@
 {
   "@context": "https://schema.org",
   "@type": "ItemList",
-  "name": {% if fixed_cat == 'art' %}{{ 'Art competitions for kids in Australia ' | append: seo_year | json }}{% else %}{{ "Australian kids' competitions " | append: seo_year | json }}{% endif %},
-  "description": {% if fixed_cat == 'art' %}"Real art, drawing, painting and design competitions for kids in Australia, checked weekly by theINmag. Filter by age and state; most are free to enter."{% else %}"{{ section.settings.tagline_text | default: 'real competitions. for real aussie kids. dive in.' | escape }}"{% endif %},
+  "name": {% if fixed_cat != blank %}{{ fixed_title | append: ' competitions for kids in Australia ' | append: seo_year | json }}{% else %}{{ "Australian kids' competitions " | append: seo_year | json }}{% endif %},
+  "description": {% if fixed_cat != blank %}{{ 'Real ' | append: fixed_cat | append: ' competitions for kids in Australia (' | append: fixed_kinds | append: '), checked weekly by theINmag. Filter by age and state; most are free to enter.' | json }}{% else %}"{{ section.settings.tagline_text | default: 'real competitions. for real aussie kids. dive in.' | escape }}"{% endif %},
   "numberOfItems": {{ comp_size }},
   "itemListElement": [
     {%- assign schema_pos = 0 -%}
@@ -2678,6 +2705,36 @@
   @media (prefers-reduced-motion: reduce) {
     .theinmag-comps__signup-cover-wrap { animation: none; }
   }
+  /* Foot row (22 Dec 2026). Phones first: a small cover sits beside the
+     heading and line, the fields run full width underneath. The body div
+     is display: contents so its children join the section's grid. */
+  .theinmag-comps__foot-note .theinmag-comps__updated,
+  .theinmag-comps__foot-note .theinmag-comps__spotted { text-wrap: balance; }
+  .theinmag-comps__nobreak { white-space: nowrap; }
+  @media (max-width: 749px) {
+    .theinmag-comps__foot-note .theinmag-comps__updated { padding-top: 28px; font-size: 12px; }
+    .theinmag-comps__foot-note .theinmag-comps__spotted { padding-bottom: 28px; font-size: 12px; }
+    .theinmag-comps__signup {
+      display: grid;
+      grid-template-columns: 84px minmax(0, 1fr);
+      column-gap: 18px;
+      row-gap: 0;
+      align-items: center;
+      max-width: 440px;
+      text-align: left;
+      padding-bottom: 48px;
+    }
+    .theinmag-comps__signup-body { display: contents; }
+    .theinmag-comps__signup-cover-wrap {
+      display: block;
+      width: 84px;
+      grid-column: 1;
+      grid-row: 1 / span 2;
+    }
+    .theinmag-comps__signup-heading { grid-column: 2; grid-row: 1; align-self: end; margin-bottom: 4px; font-size: 22px; }
+    .theinmag-comps__signup-sub { grid-column: 2; grid-row: 2; align-self: start; margin-bottom: 0; font-size: 14px; }
+    .theinmag-comps__signup-form { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
+  }
   @media (min-width: 750px) {
     .theinmag-comps__signup {
       max-width: 640px;
@@ -2687,6 +2744,35 @@
       text-align: left;
     }
     .theinmag-comps__signup-cover-wrap { display: block; }
+  }
+  /* 1100px up: one row. Note column and form column are the same width, so
+     the cover lands in the middle of the page. */
+  @media (min-width: 1100px) {
+    .theinmag-comps__foot {
+      display: grid;
+      grid-template-columns: 380px auto;
+      justify-content: center;
+      align-items: start;
+      column-gap: 48px;
+      padding: clamp(40px, 4vw, 56px) 32px clamp(40px, 5vw, 64px);
+    }
+    .theinmag-comps__foot-note { padding-top: 6px; }
+    .theinmag-comps__foot-note .theinmag-comps__updated,
+    .theinmag-comps__foot-note .theinmag-comps__spotted {
+      padding: 0;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .theinmag-comps__foot-note .theinmag-comps__updated { padding-bottom: 6px; }
+    .theinmag-comps__signup {
+      display: grid;
+      grid-template-columns: 150px 380px;
+      column-gap: 48px;
+      align-items: center;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+    }
   }
   .theinmag-comps__signup-heading {
     font-family: var(--font-heading);
