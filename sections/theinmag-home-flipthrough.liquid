@@ -691,8 +691,32 @@
         im.src = p.getAttribute('src');
       }
 
+      /* GA4: how far people flip, and whether they tap a button after
+         (added 28 Dec 2026). Three milestones per page view, each sent once:
+         first turn, halfway, last page. Event names carry the meaning so no
+         custom dimension is needed. Analytics never blocks a turn. */
+      var hfSent = {};
+      var hfTurns = 0;
+      var hfLast = 0;
+      function hfTrack(name, extra) {
+        if (hfSent[name]) return;
+        hfSent[name] = true;
+        try {
+          if (typeof window.gtag === 'function') {
+            var params = { page_path: window.location.pathname, flip_pages: n };
+            if (extra) { for (var k in extra) { params[k] = extra[k]; } }
+            window.gtag('event', name, params);
+          }
+        } catch (err) {}
+      }
       function update() {
         if (current) current.textContent = String(i + 1);
+        /* Count turns, not the page number: the book wraps, so stepping
+           back from page 1 lands on the last page without reading it. */
+        if (i !== hfLast) { hfTurns += 1; hfLast = i; }
+        if (hfTurns >= 1) hfTrack('flipbook_start');
+        if (n > 3 && hfTurns >= Math.ceil(n / 2)) hfTrack('flipbook_half');
+        if (n > 1 && hfTurns >= n - 1) hfTrack('flipbook_end');
       }
 
       function finishFlip(out) {
@@ -823,6 +847,14 @@
         window.setTimeout(plainSwap, 700);
       }
 
+      var hfCta = root.querySelector('.theinmag-home-flip__cta');
+      if (hfCta) hfCta.addEventListener('click', function (e) {
+        var a = e.target.closest ? e.target.closest('a') : null;
+        if (!a) return;
+        var isMember = a.classList.contains('theinmag-btn--secondary');
+        hfSent[isMember ? 'flipbook_click_membership' : 'flipbook_click_mag'] = false;
+        hfTrack(isMember ? 'flipbook_click_membership' : 'flipbook_click_mag', { flip_page: i + 1 });
+      });
       if (prev) prev.addEventListener('click', function () { go(-1); });
       if (next) next.addEventListener('click', function () { go(1); });
 
