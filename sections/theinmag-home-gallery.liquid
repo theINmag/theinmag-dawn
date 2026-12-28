@@ -854,7 +854,10 @@
   .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery {
     --hg-bg: var(--color-salmon, #FBE0D6);
     padding: 0;
-    margin-top: clamp(32px, 4vw, 56px);
+    /* 28 Dec 2026, Ryan: no extra gap. The margin let the lighter page
+       colour show as a white band under the mission panel's own cream
+       padding, so there were two stripes. The mission padding is the gap. */
+    margin-top: 0;
   }
   .theinmag-mission-section + .theinmag-home-gallery-section .theinmag-home-gallery__panel {
     max-width: none;
