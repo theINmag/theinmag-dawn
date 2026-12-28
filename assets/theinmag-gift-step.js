@@ -648,7 +648,7 @@
       summary.hidden = !state.answer;
       if (!summaryText) return;
       if (state.answer === 'No') {
-        summaryText.textContent = 'Not a gift.';
+        summaryText.textContent = 'Not a gift this time.';
       } else if (state.answer === 'Yes') {
         var msg = note && note.value.trim();
         var t = msg ? 'Special envelope message: "' + msg + '"' : 'Gift for a kid.';

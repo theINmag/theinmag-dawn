@@ -89,7 +89,7 @@
   <div class="tgs-summary" data-tgs-summary{% if tgs_answer != 'Yes' and tgs_answer != 'No' %} hidden{% endif %}>
     <span class="tgs-summary__icon" aria-hidden="true">🎁</span>
     <span class="tgs-summary__text" data-tgs-summary-text>
-      {%- if tgs_answer == 'Yes' -%}{%- if cart.note != blank -%}Special envelope message: "{{ cart.note | escape }}"{%- if tgs_wrap_on -%}. First mag comes to you to hand over.{%- endif -%}{%- else -%}Gift for a kid.{%- if tgs_wrap_on %} First mag comes to you to hand over.{%- endif -%}{%- endif -%}{%- else -%}Not a gift.{%- endif -%}
+      {%- if tgs_answer == 'Yes' -%}{%- if cart.note != blank -%}Special envelope message: "{{ cart.note | escape }}"{%- if tgs_wrap_on -%}. First mag comes to you to hand over.{%- endif -%}{%- else -%}Gift for a kid.{%- if tgs_wrap_on %} First mag comes to you to hand over.{%- endif -%}{%- endif -%}{%- else -%}Not a gift this time.{%- endif -%}
     </span>
     <button type="button" class="tgs-summary__change" data-tgs-open>Change</button>
   </div>
