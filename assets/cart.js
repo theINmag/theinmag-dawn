@@ -159,6 +159,15 @@ class CartItems extends HTMLElement {
         section: mainCartFooter.dataset.id,
         selector: '.js-contents',
       });
+      // theINmag (28 Dec 2026): redraw the "Often paired with" rows too, so a
+      // product removed from the cart is offered again without a reload.
+      if (mainCartFooter.querySelector('.theinmag-main-cart__between-wrap')) {
+        sections.push({
+          id: 'main-cart-footer',
+          section: mainCartFooter.dataset.id,
+          selector: '.theinmag-main-cart__between-wrap',
+        });
+      }
     }
 
     return sections;
@@ -173,7 +182,7 @@ class CartItems extends HTMLElement {
     const body = JSON.stringify({
       line,
       quantity,
-      sections: this.getSectionsToRender().map((section) => section.section),
+      sections: [...new Set(this.getSectionsToRender().map((section) => section.section))],
       sections_url: window.location.pathname,
     });
 
