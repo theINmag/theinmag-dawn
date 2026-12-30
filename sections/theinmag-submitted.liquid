@@ -85,13 +85,14 @@
         {%- endif -%}
         {%- comment -%}
           Print bridge (2026-11-18, weekly pass rec): the gallery lightbox line,
-          reused. Issue rolls with shop.metafields.theinmag.current_issue_number.
+          reused. This line is Inter, so theINmag is plain text here: the lifted
+          IN is for Post font only (Ryan, 30 Dec 2026). Issue rolls with shop.metafields.theinmag.current_issue_number.
           Event submitted_bridge_click, read by the built-in pagePath dimension.
         {%- endcomment -%}
         {%- if section.settings.show_print_bridge -%}
           {%- assign sb_issue = shop.metafields.theinmag.current_issue_number.value | default: 'Mag11' -%}
           <p class="theinmag-submitted__bridge">
-            Creations like this get printed in <span style="white-space:nowrap">the<span class="theinmag-in">IN</span>mag.</span>
+            Creations like this get printed in <span style="white-space:nowrap">theINmag.</span>
             <a href="/products/{{ sb_issue | downcase }}#see-inside" data-theinmag-submitted-bridge>Peek inside {{ sb_issue }} <span aria-hidden="true">&rarr;</span></a>
           </p>
         {%- endif -%}

@@ -780,6 +780,37 @@
   @media (max-width: 480px) {
     .theinmag-issue-strip__buddy-img { width: 56px; }
   }
+  /* BUDDY ALWAYS WHOLE (Ryan, 30 Dec 2026: only a sliver of the mINion
+     showed after Mag01). The row had grown past the 1200px inner box as
+     issues were added, so the scroller clipped the last item. Two parts:
+     1. the shelf row may use the full band width, so it fits on a wide
+        screen;
+     2. from tablet up, when it still does not fit, the buddy pins to the
+        right end of the row on a patch of the band colour. Covers slide
+        out of sight under the patch, so the buddy is never cut in half
+        and never sits on a cover. Still a flex item in the row, so it
+        keeps its own slot. Phones are unchanged: it waits at the end of
+        the swipe. Each new issue adds about 79px to the row; this holds
+        without a theme edit. */
+  .theinmag-issue-strip--shelf .theinmag-issue-strip__inner {
+    max-width: none;
+  }
+  @media (min-width: 750px) {
+    .theinmag-issue-strip--shelf .theinmag-issue-strip__buddy {
+      position: sticky;
+      /* The negative offsets and margins match the shelf list's own
+         padding (10px 12px 8px) and 10px gap, so the patch reaches the
+         row's clip edge on three sides and no cover edge peeks past it. */
+      right: -12px;
+      z-index: 3;
+      align-self: stretch;
+      display: flex;
+      align-items: center;
+      margin: -10px -12px -8px -10px;
+      padding: 10px 12px 8px 22px;
+      background: linear-gradient(to right, transparent, var(--color-inky-purple-navy) 16px);
+    }
+  }
 
   @media (max-width: 480px) {
     .theinmag-issue-strip__fan {

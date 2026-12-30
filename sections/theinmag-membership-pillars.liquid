@@ -418,25 +418,11 @@
       if (pulser) pulser.classList.remove('is-pulsing');
     }
 
-    /* Insert headline/body but render any "[[IN]]" tokens as
-       <span class="theinmag-in">IN</span> so the brand-pun class
-       fires inside dynamically-swapped content. Authors put [[IN]]
-       in the source string wherever they want the IN-pun emphasis. */
     function renderWithInPun(el, text) {
-      el.innerHTML = '';
-      const parts = text.split('[[IN]]');
-      // Token uses square brackets because Shopify's JSON template
-      // validator rejects double-curly delimiters in setting strings
-      // (it parses them as malformed Liquid).
-      parts.forEach(function (part, i) {
-        el.appendChild(document.createTextNode(part));
-        if (i < parts.length - 1) {
-          const span = document.createElement('span');
-          span.className = 'theinmag-in';
-          span.textContent = 'IN';
-          el.appendChild(span);
-        }
-      });
+      /* The card headline and body are both Inter. The lifted IN is for
+         theINmag in Post font only (Ryan, 30 Dec 2026), so an [[IN]]
+         token left in old copy renders as plain capital IN. */
+      el.textContent = String(text).split('[[IN]]').join('IN');
     }
 
     function applyContent(trigger) {
@@ -568,13 +554,13 @@
           "type": "text",
           "id": "headline",
           "label": "Card headline",
-          "info": "Punchline that explains the pillar. Use [[IN]] anywhere the brand-pun IN should render with the locked emphasis class (e.g. 'send [[IN]]')."
+          "info": "Punchline that explains the pillar. Plain text; write theINmag and IN as normal capitals."
         },
         {
           "type": "textarea",
           "id": "body",
           "label": "Card body",
-          "info": "Full pillar copy. Use [[IN]] for brand-pun emphasis on the IN letters."
+          "info": "Full pillar copy. Plain text; write theINmag and IN as normal capitals."
         }
       ]
     }
@@ -602,7 +588,7 @@
           "settings": {
             "short_name": "Your kid could be in the next one",
             "headline": "Not a competition. A real chance to be published.",
-            "body": "Every Membership unlocks first dibs to send [[IN]] your kid's creation for the next issue. No entry fee, just a huge opportunity. If they send it, we read it. If we publish it, their name and town go in print, with a copy of the mag in their hands. For a lot of kids, it's the first time they've ever seen their creation outside the fridge door. It tends to change things."
+            "body": "Every Membership unlocks first dibs to send IN your kid's creation for the next issue. No entry fee, just a huge opportunity. If they send it, we read it. If we publish it, their name and town go in print, with a copy of the mag in their hands. For a lot of kids, it's the first time they've ever seen their creation outside the fridge door. It tends to change things."
           }
         },
         {

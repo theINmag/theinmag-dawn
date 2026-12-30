@@ -164,17 +164,10 @@
     let swapTimer = null;
 
     function renderWithInPun(el, text) {
-      el.innerHTML = '';
-      const parts = String(text).split('[[IN]]');
-      parts.forEach(function (part, i) {
-        el.appendChild(document.createTextNode(part));
-        if (i < parts.length - 1) {
-          const span = document.createElement('span');
-          span.className = 'theinmag-in';
-          span.textContent = 'IN';
-          el.appendChild(span);
-        }
-      });
+      /* The card headline and body are both Inter. The lifted IN is for
+         theINmag in Post font only (Ryan, 30 Dec 2026), so an [[IN]]
+         token left in old copy renders as plain capital IN. */
+      el.textContent = String(text).split('[[IN]]').join('IN');
     }
 
     function applyContent(t) {
