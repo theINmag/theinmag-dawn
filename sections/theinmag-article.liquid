@@ -473,13 +473,33 @@
 
   assign hero_darken = section.settings.hero_darken | default: 30
   assign hero_darken_decimal = hero_darken | times: 1.0 | divided_by: 100.0
+
+  comment
+    Landscape cover (2026-12-31). OPT-IN per post through the alternate
+    template templates/article.landscape-cover.json, which sets
+    cover_layout = landscape plus the focus point (where the part of the
+    picture that must stay in view sits, as a percent across and down).
+    Stacked layout (under 990px): the whole picture shows at its own
+    ratio with the title block over it, fading on scroll as usual. Desktop: the sticky panel
+    still fills with the picture, the focus point sits in the centre and
+    the view drifts slowly left to right as the reader moves through the
+    body column. Default (standard) = nothing below changes.
+  endcomment
+  assign cover_landscape = false
+  if section.settings.cover_layout == 'landscape' and article.image != blank
+    assign cover_landscape = true
+    assign cover_focus_x = section.settings.cover_focus_x | default: 50 | times: 1.0 | divided_by: 100.0
+    assign cover_focus_y = section.settings.cover_focus_y | default: 50 | times: 1.0 | divided_by: 100.0
+    assign cover_ratio = article.image.aspect_ratio | default: 1.5
+    assign cover_sizes_vh = cover_ratio | times: 104 | ceil
+  endif
 -%}
 
 <article
-  class="theinmag-article{% if is_kid %} theinmag-article--kid{% endif %}"
+  class="theinmag-article{% if is_kid %} theinmag-article--kid{% endif %}{% if cover_landscape %} theinmag-article--landscape{% endif %}"
   data-theinmag-article
   data-author-type="{% if is_kid %}kid{% else %}{{ author_type }}{% endif %}"
-  style="--hero-darken: {{ hero_darken_decimal }};"
+  style="--hero-darken: {{ hero_darken_decimal }};{% if cover_landscape %} --cover-ratio: {{ cover_ratio }}; --cover-focus-x: {{ cover_focus_x }}; --cover-focus-y: {{ cover_focus_y }};{% endif %}"
 >
   {%- comment -%}
     Hero + body grid. On desktop the left column is sticky (cover
@@ -488,7 +508,28 @@
   <div class="theinmag-article__grid">
     <div class="theinmag-article__cover-col">
       <div class="theinmag-article__cover-sticky" data-cover-sticky>
-        {%- if article.image != blank -%}
+        {%- if cover_landscape -%}
+          <div class="theinmag-article__cover-pan" data-cover-pan>
+            <img
+              class="theinmag-article__cover-image"
+              srcset="
+                {% if article.image.width > 750 %}{{ article.image | image_url: width: 750 }} 750w,{% endif %}
+                {% if article.image.width > 1100 %}{{ article.image | image_url: width: 1100 }} 1100w,{% endif %}
+                {% if article.image.width > 1400 %}{{ article.image | image_url: width: 1400 }} 1400w,{% endif %}
+                {% if article.image.width > 2200 %}{{ article.image | image_url: width: 2200 }} 2200w,{% endif %}
+                {% if article.image.width > 3000 %}{{ article.image | image_url: width: 3000 }} 3000w,{% endif %}
+                {{ article.image | image_url: width: article.image.width }} {{ article.image.width }}w
+              "
+              sizes="(min-width: 990px) max(50vw, {{ cover_sizes_vh }}vh), 100vw"
+              src="{{ article.image | image_url: width: 1400 }}"
+              alt="{{ article.image.alt | default: article.title | escape }}"
+              loading="eager"
+              fetchpriority="high"
+              width="{{ article.image.width }}"
+              height="{{ article.image.height }}"
+            >
+          </div>
+        {%- elsif article.image != blank -%}
           <img
             class="theinmag-article__cover-image"
             srcset="
@@ -1898,6 +1939,86 @@
   }
 
   /* ================================================================
+     Landscape cover (opt-in, templates/article.landscape-cover.json).
+     Every rule here is scoped to .theinmag-article--landscape, so no
+     other post is touched.
+     ================================================================ */
+
+  /* Stacked layout: the whole picture at its own ratio, no crop and no
+     zoom. The title block stays over the picture and fades on scroll,
+     the same as every other post (Ryan, 31 Dec 2026: same as always). */
+  @media (max-width: 989.98px) {
+    .theinmag-article--landscape .theinmag-article__cover-sticky {
+      aspect-ratio: var(--cover-ratio);
+    }
+
+    .theinmag-article--landscape .theinmag-article__cover-pan {
+      position: absolute;
+      inset: 0;
+    }
+
+    .theinmag-article--landscape .theinmag-article__cover-image {
+      transform: none;
+      object-position: center center;
+    }
+  }
+
+  /* Desktop: the panel still fills (cover). The wrapper is sized to the
+     picture as cover would draw it, then slid so the focus point sits
+     in the centre of the panel. --cover-pan runs -1 (top of the body
+     column) to 1 (end of it) and nudges the view by up to 12 percent of
+     the panel width each way. Both clamps stop the picture ever
+     showing a gap at an edge. All geometry is CSS, so it is right on
+     first paint and at any window size. */
+  @media (min-width: 990px) {
+    .theinmag-article--landscape .theinmag-article__cover-pan {
+      position: absolute;
+      inset: 0;
+    }
+
+    .theinmag-article--landscape .theinmag-article__cover-image {
+      object-position: calc(var(--cover-focus-x, 0.5) * 100%) calc(var(--cover-focus-y, 0.5) * 100%);
+    }
+
+    @supports (width: 1cqw) {
+      .theinmag-article--landscape .theinmag-article__cover-sticky {
+        container-type: size;
+      }
+
+      .theinmag-article--landscape .theinmag-article__cover-pan {
+        --cover-dw: max(100cqw, calc(100cqh * var(--cover-ratio)));
+        --cover-dh: max(100cqh, calc(100cqw / var(--cover-ratio)));
+        --cover-x: clamp(
+          0px,
+          calc(var(--cover-dw) * var(--cover-focus-x, 0.5) - 50cqw + 12cqw * var(--cover-pan, 0)),
+          calc(var(--cover-dw) - 100cqw)
+        );
+        --cover-y: clamp(
+          0px,
+          calc(var(--cover-dh) * var(--cover-focus-y, 0.5) - 50cqh),
+          calc(var(--cover-dh) - 100cqh)
+        );
+        inset: 0 auto auto 0;
+        width: var(--cover-dw);
+        height: var(--cover-dh);
+        transform: translate3d(calc(var(--cover-x) * -1), calc(var(--cover-y) * -1), 0);
+        transition: transform 0.25s ease-out;
+        will-change: transform;
+      }
+
+      .theinmag-article--landscape .theinmag-article__cover-image {
+        object-position: center center;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .theinmag-article--landscape .theinmag-article__cover-pan {
+      transition: none;
+    }
+  }
+
+  /* ================================================================
      Headroom: auto-hide site header on scroll-down, show on scroll-up.
      Scoped to article pages because this stylesheet only loads with
      this section. We transform the SECTION WRAPPER (theinmag-header-
@@ -2885,6 +3006,42 @@
       update();
     }
 
+    /* Landscape cover drift (opt-in posts only; no pan element = no-op).
+       Progress runs over the WHOLE body column, not --hero-progress
+       (which is done by 30vh). -1 at the top, 0 halfway (focus point
+       centred), 1 at the end. CSS turns it into the slide. Reduced
+       motion: never set, so the picture holds at the centred position. */
+    var coverPan = article.querySelector('[data-cover-pan]');
+    var coverTrack = article.querySelector('.theinmag-article__body-col');
+    if (coverPan && coverTrack && !prefersReduced) {
+      var panTicking = false;
+      var lastPan = null;
+
+      function updatePan() {
+        panTicking = false;
+        var r = coverTrack.getBoundingClientRect();
+        var vhNow = window.innerHeight || document.documentElement.clientHeight;
+        var span = r.height - vhNow;
+        var p = span > 0 ? Math.max(0, Math.min(1, -r.top / span)) : 0.5;
+        var pan = (p * 2 - 1).toFixed(3);
+        if (pan !== lastPan) {
+          lastPan = pan;
+          coverPan.style.setProperty('--cover-pan', pan);
+        }
+      }
+
+      function onPanScroll() {
+        if (!panTicking) {
+          panTicking = true;
+          window.requestAnimationFrame(updatePan);
+        }
+      }
+
+      window.addEventListener('scroll', onPanScroll, { passive: true });
+      window.addEventListener('resize', onPanScroll, { passive: true });
+      updatePan();
+    }
+
     /* FAQ accordion. Each trigger toggles its own answer panel via
        aria-expanded + data-open. Multiple panels can be open at once. */
     var faqTriggers = article.querySelectorAll('[data-theinmag-article-faq-trigger]');
@@ -3405,6 +3562,39 @@
       "step": 5,
       "unit": "%",
       "default": 30
+    },
+    {
+      "type": "select",
+      "id": "cover_layout",
+      "label": "Cover layout",
+      "info": "Landscape is for a wide picture that must be seen whole. Set it only in the landscape cover template, so other posts stay as they are.",
+      "options": [
+        { "value": "standard", "label": "Standard" },
+        { "value": "landscape", "label": "Landscape" }
+      ],
+      "default": "standard"
+    },
+    {
+      "type": "range",
+      "id": "cover_focus_x",
+      "label": "Landscape cover: focus point across",
+      "info": "How far across the picture the part to keep in view sits. 0 is the left edge.",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "default": 50
+    },
+    {
+      "type": "range",
+      "id": "cover_focus_y",
+      "label": "Landscape cover: focus point down",
+      "info": "How far down the picture it sits. 0 is the top edge.",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "%",
+      "default": 50
     },
     {
       "type": "header",
